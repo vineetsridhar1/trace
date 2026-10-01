@@ -71,10 +71,18 @@ export function useSessionComposerConfig({
   const handleModelChange = useCallback(
     async (newModel: string) => {
       if (model === newModel) return true;
-      const rollback = applyOptimisticPatch("sessions", sessionId, { model: newModel });
+      const efforts = getReasoningEffortsForTool(currentTool, newModel);
+      const nextEffort = efforts.some((option) => option.value === reasoningEffort)
+        ? reasoningEffort
+        : (getDefaultReasoningEffort(currentTool) ?? null);
+      const config = {
+        model: newModel,
+        reasoningEffort: efforts.length > 0 ? nextEffort : null,
+      };
+      const rollback = applyOptimisticPatch("sessions", sessionId, config);
       try {
         const result = await getClient()
-          .mutation(UPDATE_SESSION_CONFIG_MUTATION, { sessionId, model: newModel })
+          .mutation(UPDATE_SESSION_CONFIG_MUTATION, { sessionId, ...config })
           .toPromise();
         if (result.error) throw result.error;
         return true;
@@ -85,7 +93,7 @@ export function useSessionComposerConfig({
         return false;
       }
     },
-    [model, sessionId],
+    [currentTool, model, reasoningEffort, sessionId],
   );
 
   const handleReasoningEffortChange = useCallback(
@@ -152,7 +160,7 @@ export function useSessionComposerConfig({
     handleReasoningEffortChange,
     handleToolChange,
     currentTool,
-    model,
+    model: effectiveModel,
     reasoningEffort: effectiveReasoningEffort,
   };
 }

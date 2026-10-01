@@ -1,3 +1,4 @@
+import { useRouter } from "expo-router";
 import { memo, useCallback, useMemo } from "react";
 import { Pressable, StyleSheet, View, type NativeSyntheticEvent } from "react-native";
 import Animated from "react-native-reanimated";
@@ -13,6 +14,7 @@ import {
   useEntityField,
 } from "@trace/client-core";
 import { Avatar, Chip, Text } from "@/components/design-system";
+import { SessionPullRequestIndicators } from "@/components/sessions/SessionPullRequestIndicators";
 import { SessionStatusIndicator } from "@/components/channels/SessionStatusIndicator";
 import { buildSessionRowAccessibilityLabel } from "@/lib/accessibility";
 import { getClient } from "@/lib/urql";
@@ -40,6 +42,7 @@ export const SessionGroupRow = memo(function SessionGroupRow({
   onOpenSession,
 }: SessionGroupRowProps) {
   const theme = useTheme();
+  const router = useRouter();
   const name = useEntityField("sessionGroups", groupId, "name");
   const status = useEntityField("sessionGroups", groupId, "status");
   const branch = useEntityField("sessionGroups", groupId, "branch");
@@ -97,7 +100,7 @@ export const SessionGroupRow = memo(function SessionGroupRow({
   const isArchived = Boolean(archivedAt) || status === "archived";
 
   const actions = useMemo<ContextMenuAction[]>(() => {
-    const items: ContextMenuAction[] = [];
+    const items: ContextMenuAction[] = [{ title: "Rename workspace", systemIcon: "pencil" }];
     if (!isArchived) {
       items.push({ title: "Archive workspace", systemIcon: "archivebox", destructive: true });
     }
@@ -108,7 +111,11 @@ export const SessionGroupRow = memo(function SessionGroupRow({
   const handleMenuPress = useCallback(
     (e: NativeSyntheticEvent<ContextMenuOnPressNativeEvent>) => {
       const idx = e.nativeEvent.index;
-      let cursor = 0;
+      if (idx === 0) {
+        router.push({ pathname: "/sheets/rename-workspace", params: { groupId } });
+        return;
+      }
+      let cursor = 1;
       if (!isArchived) {
         if (idx === cursor) {
           void handleArchive();
@@ -118,7 +125,7 @@ export const SessionGroupRow = memo(function SessionGroupRow({
       }
       if (idx === cursor) void handleCopyLink();
     },
-    [isArchived, handleArchive, handleCopyLink],
+    [isArchived, handleArchive, handleCopyLink, router, groupId],
   );
 
   // Subtle row scale on press — pairs with the bg highlight so the press
@@ -230,6 +237,7 @@ export const SessionGroupRow = memo(function SessionGroupRow({
             ) : null}
           </View>
           <View style={styles.accessory}>
+            <SessionPullRequestIndicators sessionGroupId={groupId} />
             {!hideStatusChip && chipVariant ? (
               <Chip label={CHIP_LABELS[chipVariant]} variant={chipVariant} />
             ) : null}
