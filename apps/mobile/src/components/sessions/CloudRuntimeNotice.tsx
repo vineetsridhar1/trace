@@ -7,7 +7,7 @@ type ConnectionStateSource = {
   state?: string | null;
 };
 
-const CLOUD_RUNTIME_BOOTING_STATES = new Set([
+export const CLOUD_RUNTIME_BOOTING_STATES = new Set([
   "pending",
   "requested",
   "provisioning",

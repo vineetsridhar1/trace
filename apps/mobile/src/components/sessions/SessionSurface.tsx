@@ -17,6 +17,7 @@ import { ActiveTodoStrip } from "@/components/sessions/ActiveTodoStrip";
 import { BridgeAccessNotice } from "@/components/sessions/BridgeAccessNotice";
 import {
   CloudRuntimeNotice,
+  CLOUD_RUNTIME_BOOTING_STATES,
   getCloudRuntimeLifecycleState,
 } from "@/components/sessions/CloudRuntimeNotice";
 import { PendingInputBar } from "@/components/sessions/PendingInputBar";
@@ -121,6 +122,8 @@ export function SessionSurface({
     hosting,
     connection: sessionConnection ?? groupConnection,
   });
+  const queueWhileStarting =
+    runtimeLifecycleState !== null && CLOUD_RUNTIME_BOOTING_STATES.has(runtimeLifecycleState);
   const bridgeLocked =
     agentStatus !== "not_started" &&
     !runtimeLifecycleState &&
@@ -247,7 +250,7 @@ export function SessionSurface({
                 tabBarHeight,
                 bottomInset: insets.bottom,
                 spacingMd: theme.spacing.md,
-                bridgeLocked: bridgeLocked || !!runtimeLifecycleState,
+                bridgeLocked: bridgeLocked || (!!runtimeLifecycleState && !queueWhileStarting),
               }),
             },
           ]}
@@ -258,6 +261,29 @@ export function SessionSurface({
               <View style={[styles.accessNoticeWrap, { paddingHorizontal: theme.spacing.md }]}>
                 <CloudRuntimeNotice connectionState={runtimeLifecycleState} />
               </View>
+              {queueWhileStarting ? (
+                <>
+                  <QueuedMessagesStrip
+                    sessionId={sessionId}
+                    editingId={editingQueuedMessageId}
+                    onEditMessage={setEditingQueuedMessageId}
+                  />
+                  {editingQueuedMessageId ? (
+                    <QueuedMessageComposerEditor
+                      id={editingQueuedMessageId}
+                      sessionId={sessionId}
+                      onClose={() => setEditingQueuedMessageId(null)}
+                    />
+                  ) : (
+                    <SessionInputComposer
+                      sessionId={sessionId}
+                      keyboardVisible={keyboardVisible}
+                      bottomSafeAreaInset={keyboardVisible ? 0 : undefined}
+                      queueOnly
+                    />
+                  )}
+                </>
+              ) : null}
             </>
           ) : bridgeLocked ? (
             <>

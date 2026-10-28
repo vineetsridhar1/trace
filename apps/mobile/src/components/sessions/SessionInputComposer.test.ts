@@ -4,6 +4,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MIN_INPUT_HEIGHT } from "./session-input-composer/constants";
 
 interface MockComposerProps {
+  canInteract: boolean;
+  placeholder: string;
   errorDraft: string | null;
   errorMessage: string | null;
   inputHeight: number;
@@ -81,6 +83,8 @@ let mockTool = "codex";
 let mockAgentStatus = "idle";
 let mockSessionGroupKind: string | null = null;
 let runtimePickerRenderCount = 0;
+let mockWorktreeDeleted = false;
+let latestQueueOnly = false;
 const submitMock = vi.fn();
 const routerPushMock = vi.fn();
 
@@ -177,7 +181,7 @@ vi.mock("@trace/client-core", () => ({
       case "sessionStatus":
         return "running";
       case "worktreeDeleted":
-        return false;
+        return mockWorktreeDeleted;
       case "tool":
         return mockTool;
       case "model":
@@ -202,11 +206,13 @@ vi.mock("@trace/client-core", () => ({
 
 vi.mock("@/hooks/useComposerSubmit", () => ({
   useComposerSubmit: (options: {
+    queueOnly?: boolean;
     onFailure: (draft: string, message: string) => void;
     onSuccess: () => void;
   }) => {
     latestOnFailure = options.onFailure;
     latestOnSuccess = options.onSuccess;
+    latestQueueOnly = options.queueOnly ?? false;
     return {
       submit: submitMock,
       sending: false,
@@ -401,6 +407,8 @@ describe("SessionInputComposer", () => {
     mockAgentStatus = "idle";
     mockSessionGroupKind = null;
     runtimePickerRenderCount = 0;
+    mockWorktreeDeleted = false;
+    latestQueueOnly = false;
     submitMock.mockClear();
     routerPushMock.mockClear();
     globalThis.IS_REACT_ACT_ENVIRONMENT = true;
@@ -433,6 +441,49 @@ describe("SessionInputComposer", () => {
 
     expect(latestComposerProps?.inputHeight).toBe(MIN_INPUT_HEIGHT);
     expect(latestComposerProps?.text).toBe("");
+  });
+
+  it.each(["not_started", "active"])(
+    "offers queueing during startup with status %s",
+    async (status) => {
+      mockAgentStatus = status;
+      const { SessionInputComposer } = await import("./SessionInputComposer");
+      let view!: TestRenderer.ReactTestRenderer;
+      await act(async () => {
+        view = TestRenderer.create(
+          React.createElement(SessionInputComposer, { sessionId: "session-1", queueOnly: true }),
+        );
+      });
+
+      expect(latestQueueOnly).toBe(true);
+      expect(latestComposerProps?.canInteract).toBe(true);
+      expect(latestComposerProps?.placeholder).toBe("Queue a message…");
+      expect(latestActionButtonProps?.accessibilityLabel).toBe("Queue message");
+      expect(latestActionButtonProps?.disabled).toBe(true);
+      expect(view.root.findAllByProps({ accessibilityLabel: "Stop session" })).toHaveLength(0);
+      await act(async () => latestComposerProps?.onChangeText("Follow up"));
+      expect(latestActionButtonProps?.disabled).toBe(false);
+      await act(async () => latestActionButtonProps?.onPress());
+      expect(submitMock).toHaveBeenCalledWith("Follow up", "code");
+      await act(async () => view.unmount());
+    },
+  );
+
+  it("keeps deleted worktrees read-only during startup", async () => {
+    mockWorktreeDeleted = true;
+    const { SessionInputComposer } = await import("./SessionInputComposer");
+    let view!: TestRenderer.ReactTestRenderer;
+    await act(async () => {
+      view = TestRenderer.create(
+        React.createElement(SessionInputComposer, { sessionId: "session-1", queueOnly: true }),
+      );
+    });
+    expect(latestComposerProps?.canInteract).toBe(false);
+    await act(async () => latestComposerProps?.onChangeText("Follow up"));
+    expect(latestActionButtonProps?.disabled).toBe(true);
+    await act(async () => latestActionButtonProps?.onPress());
+    expect(submitMock).not.toHaveBeenCalled();
+    await act(async () => view.unmount());
   });
 
   it("keeps the paste button visible when an image is already attached", async () => {
