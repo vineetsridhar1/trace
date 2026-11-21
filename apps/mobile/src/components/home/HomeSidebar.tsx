@@ -9,7 +9,7 @@ import { HomeSessionList } from "./HomeSessionList";
 
 export const HOME_SIDEBAR_WIDTH = 340;
 
-export function HomeSidebar() {
+export function HomeSidebar({ size, stacked }: { size: number; stacked: boolean }) {
   const theme = useTheme();
   const navigation = useNavigation();
   const { key: routeKey } = useRoute();
@@ -40,10 +40,10 @@ export function HomeSidebar() {
 
   return (
     <SafeAreaView
-      edges={["top", "bottom", "left"]}
+      edges={stacked ? ["bottom", "left", "right"] : ["top", "bottom", "left"]}
       style={[
-        styles.sidebar,
-        { backgroundColor: theme.colors.background, borderRightColor: theme.colors.borderMuted },
+        stacked ? [styles.stacked, { height: size }] : [styles.sidebar, { width: size }],
+        { backgroundColor: theme.colors.background, borderColor: theme.colors.borderMuted },
       ]}
     >
       <Text
@@ -59,5 +59,6 @@ export function HomeSidebar() {
 }
 
 const styles = StyleSheet.create({
-  sidebar: { width: HOME_SIDEBAR_WIDTH, borderRightWidth: StyleSheet.hairlineWidth },
+  sidebar: { borderRightWidth: StyleSheet.hairlineWidth },
+  stacked: { borderTopWidth: StyleSheet.hairlineWidth },
 });

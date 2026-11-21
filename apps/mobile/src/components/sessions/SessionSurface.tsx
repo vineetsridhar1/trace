@@ -34,6 +34,7 @@ import { isBridgeInteractionAllowed, useBridgeRuntimeAccess } from "@/hooks/useB
 import { useEnsureSessionGroupDetail } from "@/hooks/useSessionGroupDetail";
 import { useSessionDetail } from "@/hooks/useSessionDetail";
 import { useSessionPendingInput } from "@/hooks/useSessionPendingInput";
+import { useFoldLayout } from "@/hooks/useFoldLayout";
 import { useReadableContentInset } from "@/hooks/useReadableContentInset";
 import { useTheme } from "@/theme";
 import { useMobileUIStore } from "@/stores/ui";
@@ -131,6 +132,8 @@ export function SessionSurface({
   const [editingQueuedMessageId, setEditingQueuedMessageId] = useState<string | null>(null);
   const [keyboardVisible, setKeyboardVisible] = useState(false);
   const [keyboardInset, setKeyboardInset] = useState(0);
+  const aboveKeyboardPane = useFoldLayout()?.vertical === false;
+  const keyboardCoversPane = keyboardVisible && !aboveKeyboardPane;
   const restingBottomOffset = Math.max(0, tabBarHeight - insets.bottom);
   const handleComposerLayout = useCallback((e: LayoutChangeEvent) => {
     setComposerHeight(e.nativeEvent.layout.height);
@@ -172,11 +175,11 @@ export function SessionSurface({
   }, [insets.bottom]);
   const streamBottomInset =
     composerHeight +
-    (keyboardVisible
+    (keyboardCoversPane
       ? keyboardInset + COMPOSER_KEYBOARD_GAP + STREAM_COMPOSER_CLEARANCE
       : restingBottomOffset);
   const floatingBottomOffset =
-    composerHeight + (keyboardVisible ? keyboardInset + COMPOSER_KEYBOARD_GAP : 0);
+    composerHeight + (keyboardCoversPane ? keyboardInset + COMPOSER_KEYBOARD_GAP : 0);
 
   useFocusEffect(
     useCallback(() => {
@@ -228,6 +231,7 @@ export function SessionSurface({
         />
       </View>
       <KeyboardStickyView
+        enabled={!aboveKeyboardPane}
         offset={{ opened: -COMPOSER_KEYBOARD_GAP }}
         pointerEvents="box-none"
         style={styles.overlayHost}

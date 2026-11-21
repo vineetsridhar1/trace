@@ -24,6 +24,8 @@ import type { SessionGroupStatus } from "@trace/gql";
 import { ListRow, TraceLoader, Text } from "@/components/design-system";
 import { SessionStatusIndicator } from "@/components/channels/SessionStatusIndicator";
 import { haptic } from "@/lib/haptics";
+import { getFoldLayout } from "@/lib/mobile-layout";
+import { useDisplayFold } from "@/stores/display-fold";
 import { alpha, useTheme } from "@/theme";
 import { LinkedCheckoutPanelSection } from "./LinkedCheckoutPanelSection";
 
@@ -67,6 +69,8 @@ export function SessionGroupTitleMenu({
 }: SessionGroupTitleMenuProps) {
   const { width, height } = useWindowDimensions();
   const { top, right, bottom, left } = useSafeAreaInsets();
+  const fold = useDisplayFold((state) => state.fold);
+  const layout = getFoldLayout(fold, width, height);
 
   if (!isLiquidGlassAvailable()) {
     return (
@@ -81,14 +85,14 @@ export function SessionGroupTitleMenu({
   // The modal's measured anchor is only valid for the current viewport.
   return (
     <MorphingTitle
-      key={`${width}:${height}:${top}:${right}:${left}`}
+      key={`${width}:${height}:${top}:${right}:${left}:${fold?.x}:${fold?.y}:${fold?.width}:${fold?.height}`}
       groupId={groupId}
       sessionId={sessionId}
       browserEnabled={browserEnabled}
       onOpenBrowser={onOpenBrowser}
       fullWidth={fullWidth}
       expandLeftInset={expandLeftInset}
-      safeWindowHeight={height - bottom}
+      safeWindowHeight={layout?.vertical === false ? layout.leadingSize : height - bottom}
     />
   );
 }

@@ -9,6 +9,7 @@
       "distribution": "internal",
       "channel": "development",
       "ios": {
+        "image": "macos-tahoe-26.6-xcode-27.2",
         "simulator": true
       }
     },
@@ -19,6 +20,7 @@
         "EXPO_PUBLIC_API_URL": "https://app.gettrace.org"
       },
       "ios": {
+        "image": "macos-tahoe-26.6-xcode-27.2",
         "simulator": false
       }
     },
@@ -26,6 +28,9 @@
       "distribution": "store",
       "channel": "production",
       "autoIncrement": true,
+      "ios": {
+        "image": "macos-tahoe-26.6-xcode-27.2"
+      },
       "env": {
         "EXPO_PUBLIC_API_URL": "https://app.gettrace.org"
       }
