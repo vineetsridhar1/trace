@@ -9,6 +9,7 @@ import {
 import { FlashList, type FlashListRef } from "@shopify/flash-list";
 import Animated, { Keyframe, type SharedValue } from "react-native-reanimated";
 import { Text } from "@/components/design-system";
+import { useReadableContentInset } from "@/hooks/useReadableContentInset";
 import { useTheme } from "@/theme";
 import { ConnectionLostBanner } from "./nodes/ConnectionLostBanner";
 import { renderNode, type NodeRenderContext } from "./nodes";
@@ -76,6 +77,7 @@ export function SessionStreamList({
   fetchOlderEvents,
 }: SessionStreamListProps) {
   const theme = useTheme();
+  const contentInset = useReadableContentInset();
   const horizontalPadding = theme.spacing.lg;
   const extraData = useMemo(() => ({ context: renderContext }), [renderContext]);
   // Suppress entrance on the initial render so the first batch doesn't
@@ -146,6 +148,7 @@ export function SessionStreamList({
       contentContainerStyle={{
         paddingTop: theme.spacing.md + topInset,
         paddingBottom: theme.spacing.md + bottomInset,
+        paddingHorizontal: contentInset,
       }}
       scrollIndicatorInsets={{ top: topInset, bottom: bottomInset }}
       ListHeaderComponent={

@@ -20,6 +20,7 @@ import {
 } from "@/hooks/useChannelSessionGroups";
 import { fetchChannelSessionGroups } from "@/hooks/useChannelSessionGroupsQuery";
 import { refreshOrgData } from "@/hooks/useHydrate";
+import { useReadableContentInset } from "@/hooks/useReadableContentInset";
 import { handleUnauthorized } from "@/lib/auth";
 import { createQuickSession } from "@/lib/createQuickSession";
 import { haptic } from "@/lib/haptics";
@@ -45,6 +46,7 @@ export default function ChannelDetail() {
   const { id: channelId } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const theme = useTheme();
+  const contentInset = useReadableContentInset();
   const [scope, setScope] = useState<ActiveSegment>("all");
   const [refreshing, setRefreshing] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -175,6 +177,7 @@ export default function ChannelDetail() {
         renderItem={renderListItem}
         keyExtractor={keyExtractor}
         getItemType={getItemType}
+        contentContainerStyle={{ paddingHorizontal: contentInset }}
         style={{ flex: 1, backgroundColor: theme.colors.background }}
         contentInsetAdjustmentBehavior="automatic"
         onRefresh={handleRefresh}

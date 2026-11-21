@@ -8,6 +8,7 @@ import { HomeRepoFilter } from "@/components/home/HomeRepoFilter";
 import { HomeSectionHeader } from "@/components/home/HomeSectionHeader";
 import { SessionGroupRow } from "@/components/channels/SessionGroupRow";
 import { useHomeSections, type HomeSectionKind } from "@/hooks/useHomeSections";
+import { useReadableContentInset } from "@/hooks/useReadableContentInset";
 import { refreshOrgData } from "@/hooks/useHydrate";
 import { handleUnauthorized } from "@/lib/auth";
 import { haptic } from "@/lib/haptics";
@@ -20,6 +21,7 @@ type HomeListItem =
 
 export default function AuthedHome() {
   const theme = useTheme();
+  const contentInset = useReadableContentInset();
   const activeOrgId = useAuthStore((s: AuthState) => s.activeOrgId);
   const userId = useAuthStore((s: AuthState) => s.user?.id ?? null);
   const repoFilter = useMobileUIStore((s: MobileUIState) => s.homeRepoFilter);
@@ -71,6 +73,7 @@ export default function AuthedHome() {
           onRetry={() => void handleRefresh()}
         />
       }
+      contentContainerStyle={{ paddingHorizontal: contentInset }}
       style={{ flex: 1, backgroundColor: theme.colors.background }}
     />
   );

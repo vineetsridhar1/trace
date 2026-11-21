@@ -33,6 +33,7 @@ import { isBridgeInteractionAllowed, useBridgeRuntimeAccess } from "@/hooks/useB
 import { useEnsureSessionGroupDetail } from "@/hooks/useSessionGroupDetail";
 import { useSessionDetail } from "@/hooks/useSessionDetail";
 import { useSessionPendingInput } from "@/hooks/useSessionPendingInput";
+import { useReadableContentInset } from "@/hooks/useReadableContentInset";
 import { useTheme } from "@/theme";
 import { useMobileUIStore } from "@/stores/ui";
 
@@ -123,6 +124,7 @@ export function SessionSurface({
     !runtimeLifecycleState &&
     !isBridgeInteractionAllowed(bridgeAccess);
   const insets = useSafeAreaInsets();
+  const contentInset = useReadableContentInset();
   const tabBarHeight = useContext(BottomTabBarHeightContext) ?? 0;
   const [composerHeight, setComposerHeight] = useState(0);
   const [editingQueuedMessageId, setEditingQueuedMessageId] = useState<string | null>(null);
@@ -240,6 +242,7 @@ export function SessionSurface({
           style={[
             styles.composerStack,
             {
+              paddingHorizontal: contentInset,
               paddingBottom: getSessionSurfaceComposerBottomPadding({
                 keyboardVisible,
                 tabBarHeight,

@@ -5,6 +5,7 @@ import { useAuthStore, type AuthState } from "@trace/client-core";
 import { ApplicationListRow } from "@/components/applications/ApplicationListRow";
 import { Button, Text, TraceLoader } from "@/components/design-system";
 import { useAppSessionGroups } from "@/hooks/useAppSessionGroups";
+import { useReadableContentInset } from "@/hooks/useReadableContentInset";
 import { handleUnauthorized } from "@/lib/auth";
 import { createApplication, createDesign } from "@/lib/createQuickSession";
 import { haptic } from "@/lib/haptics";
@@ -12,6 +13,7 @@ import { useTheme } from "@/theme";
 
 export default function ApplicationsScreen() {
   const theme = useTheme();
+  const contentInset = useReadableContentInset();
   const activeOrgId = useAuthStore((s: AuthState) => s.activeOrgId);
   const { ids, loading, error, refresh } = useAppSessionGroups(activeOrgId);
   const [refreshing, setRefreshing] = useState(false);
@@ -55,6 +57,7 @@ export default function ApplicationsScreen() {
           onRetry={handleRefresh}
         />
       }
+      contentContainerStyle={{ paddingHorizontal: contentInset }}
       style={{ flex: 1, backgroundColor: theme.colors.background }}
     />
   );

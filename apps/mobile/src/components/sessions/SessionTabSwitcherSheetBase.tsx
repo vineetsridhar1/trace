@@ -9,6 +9,7 @@ import Animated, {
   withSpring,
   withTiming,
 } from "react-native-reanimated";
+import { READABLE_CONTENT_MAX_WIDTH } from "@/lib/readable-width";
 import { alpha, useTheme } from "@/theme";
 import { SessionTabSwitcherContent } from "./SessionTabSwitcherContent";
 
@@ -190,6 +191,9 @@ const styles = StyleSheet.create({
   },
   sheet: {
     borderTopWidth: StyleSheet.hairlineWidth,
+    width: "100%",
+    maxWidth: READABLE_CONTENT_MAX_WIDTH,
+    alignSelf: "center",
   },
   grabberSlot: {
     alignItems: "center",

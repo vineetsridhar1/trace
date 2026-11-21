@@ -9,12 +9,14 @@ import {
   type MergedArchivedSegment,
 } from "@/hooks/useChannelSessionGroups";
 import { fetchChannelSessionGroups } from "@/hooks/useChannelSessionGroupsQuery";
+import { useReadableContentInset } from "@/hooks/useReadableContentInset";
 import { haptic } from "@/lib/haptics";
 import { useTheme } from "@/theme";
 
 export default function MergedArchived() {
   const { id: channelId } = useLocalSearchParams<{ id: string }>();
   const theme = useTheme();
+  const contentInset = useReadableContentInset();
   const [segment, setSegment] = useState<MergedArchivedSegment>("merged");
   const [refreshing, setRefreshing] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -46,6 +48,7 @@ export default function MergedArchived() {
         data={ids}
         renderItem={renderItem}
         keyExtractor={keyExtractor}
+        contentContainerStyle={{ paddingHorizontal: contentInset }}
         style={{ flex: 1, backgroundColor: theme.colors.background }}
         contentInsetAdjustmentBehavior="automatic"
         onRefresh={handleRefresh}
