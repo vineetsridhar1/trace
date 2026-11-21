@@ -48,8 +48,12 @@ export function HomeSidebar({ size, stacked }: { size: number; stacked: boolean 
     >
       <Text
         accessibilityRole="header"
-        variant="title2"
-        style={{ paddingHorizontal: theme.spacing.lg, paddingVertical: theme.spacing.md }}
+        variant="title1"
+        style={{
+          paddingHorizontal: theme.spacing.lg,
+          paddingTop: theme.spacing.xl,
+          paddingBottom: theme.spacing.md,
+        }}
       >
         Home
       </Text>
