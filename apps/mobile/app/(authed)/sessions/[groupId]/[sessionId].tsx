@@ -218,7 +218,11 @@ export default function SessionStreamScreen() {
   return (
     <Screen edges={["left", "right"]} background="background" style={styles.root}>
       <Stack.Screen options={{ headerShown: false }} />
-      <View pointerEvents="box-none" style={styles.headerOverlay}>
+      {/* Absolute children bypass Screen's safe-area padding. */}
+      <View
+        pointerEvents="box-none"
+        style={[styles.headerOverlay, { left: insets.left, right: insets.right }]}
+      >
         {showLoading ? null : (
           <View onLayout={handleOverlayLayout} style={{ paddingTop: insets.top }}>
             <SessionPageHeader
@@ -391,8 +395,6 @@ const styles = StyleSheet.create({
   headerOverlay: {
     position: "absolute",
     top: 0,
-    left: 0,
-    right: 0,
     zIndex: 10,
   },
   headerFade: {
