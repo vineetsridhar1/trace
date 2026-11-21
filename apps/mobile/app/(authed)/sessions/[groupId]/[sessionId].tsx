@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Stack, useLocalSearchParams, useRouter } from "expo-router";
+import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
 import { getAuthHeaders, useEntityField } from "@trace/client-core";
@@ -67,6 +67,19 @@ export default function SessionStreamScreen() {
   const hydratedGroupId =
     (useEntityField("sessions", sessionId, "sessionGroupId") as string | null | undefined) ??
     groupId;
+  useFocusEffect(
+    useCallback(() => {
+      if (!hydratedGroupId) return;
+
+      useMobileUIStore.getState().setActiveSessionGroupId(hydratedGroupId);
+      return () => {
+        const current = useMobileUIStore.getState();
+        if (current.activeSessionGroupId === hydratedGroupId) {
+          current.setActiveSessionGroupId(null);
+        }
+      };
+    }, [hydratedGroupId]),
+  );
   const prUrl = useEntityField("sessionGroups", hydratedGroupId, "prUrl") as
     | string
     | null

@@ -20,6 +20,7 @@ import { haptic } from "@/lib/haptics";
 import { usePressScale } from "@/lib/motion";
 import { prefetchSessionPlayer, tryOpenSessionPlayer } from "@/lib/sessionPlayer";
 import { useAttachedCheckoutForGroup } from "@/stores/bridges";
+import { useMobileUIStore } from "@/stores/ui";
 import { useTheme } from "@/theme";
 import { useLatestSessionIdForGroup } from "@/hooks/useChannelSessionGroups";
 import { CHIP_LABELS, mapStatusToChipVariant } from "@/lib/sessionGroupStatus";
@@ -29,12 +30,14 @@ export interface SessionGroupRowProps {
   groupId: string;
   hideStatusChip?: boolean;
   hideAvatar?: boolean;
+  onOpenSession?: (sessionId: string) => void;
 }
 
 export const SessionGroupRow = memo(function SessionGroupRow({
   groupId,
   hideStatusChip = false,
   hideAvatar = false,
+  onOpenSession,
 }: SessionGroupRowProps) {
   const theme = useTheme();
   const name = useEntityField("sessionGroups", groupId, "name");
@@ -46,6 +49,9 @@ export const SessionGroupRow = memo(function SessionGroupRow({
     | undefined;
   const archivedAt = useEntityField("sessionGroups", groupId, "archivedAt");
   const attached = useAttachedCheckoutForGroup(groupId);
+  const selected = useMobileUIStore(
+    (state) => onOpenSession !== undefined && state.activeSessionGroupId === groupId,
+  );
 
   const latestSessionId = useLatestSessionIdForGroup(groupId);
   const latestSessionRepo = useEntityField("sessions", latestSessionId ?? "", "repo") as
@@ -66,11 +72,11 @@ export const SessionGroupRow = memo(function SessionGroupRow({
     | undefined;
 
   const handlePress = useCallback(() => {
-    if (!latestSessionId) return;
+    if (!latestSessionId || selected) return;
     void haptic.light();
     prefetchSessionPlayer(latestSessionId);
-    tryOpenSessionPlayer(latestSessionId);
-  }, [latestSessionId]);
+    (onOpenSession ?? tryOpenSessionPlayer)(latestSessionId);
+  }, [latestSessionId, onOpenSession, selected]);
 
   const handleArchive = useCallback(async () => {
     void haptic.medium();
@@ -157,6 +163,7 @@ export const SessionGroupRow = memo(function SessionGroupRow({
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={accessibilityLabel}
+          accessibilityState={onOpenSession ? { selected } : undefined}
           onPress={handlePress}
           onPressIn={handlePressIn}
           onPressOut={onPressOut}
@@ -167,7 +174,7 @@ export const SessionGroupRow = memo(function SessionGroupRow({
               paddingVertical: theme.spacing.md,
               borderBottomWidth: StyleSheet.hairlineWidth,
               borderBottomColor: theme.colors.borderMuted,
-              backgroundColor: pressed ? theme.colors.surfaceElevated : "transparent",
+              backgroundColor: pressed || selected ? theme.colors.surfaceElevated : "transparent",
             },
           ]}
         >

@@ -7,6 +7,7 @@ import {
   type KeyboardEvent,
   type LayoutChangeEvent,
 } from "react-native";
+import { useFocusEffect } from "expo-router";
 import { BottomTabBarHeightContext } from "react-native-bottom-tabs";
 import { KeyboardStickyView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -177,25 +178,19 @@ export function SessionSurface({
   const floatingBottomOffset =
     composerHeight + (keyboardVisible ? keyboardInset + COMPOSER_KEYBOARD_GAP : 0);
 
-  useEffect(() => {
-    if (!groupId) return;
-    const store = useMobileUIStore.getState();
-    if (store.activeSessionGroupId !== groupId) {
-      store.setActiveSessionGroupId(groupId);
-    }
-    if (store.activeSessionId !== sessionId) {
-      store.setActiveSessionId(sessionId);
-    }
-    return () => {
-      const current = useMobileUIStore.getState();
-      if (current.activeSessionGroupId === groupId && current.activeSessionGroupId !== null) {
-        current.setActiveSessionGroupId(null);
-      }
-      if (current.activeSessionId === sessionId && current.activeSessionId !== null) {
-        current.setActiveSessionId(null);
-      }
-    };
-  }, [groupId, sessionId]);
+  useFocusEffect(
+    useCallback(() => {
+      if (!groupId) return;
+
+      useMobileUIStore.getState().setActiveSessionId(sessionId);
+      return () => {
+        const current = useMobileUIStore.getState();
+        if (current.activeSessionId === sessionId) {
+          current.setActiveSessionId(null);
+        }
+      };
+    }, [groupId, sessionId]),
+  );
 
   if (!groupId || (loading && !groupName)) {
     return (
