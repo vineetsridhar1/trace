@@ -3,6 +3,7 @@ import {
   Platform,
   StyleSheet,
   View,
+  type LayoutChangeEvent,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
 } from "react-native";
@@ -120,6 +121,29 @@ export function SessionStreamList({
 
   const keyExtractor = useCallback((item: SessionStreamListItem) => item.key, []);
   const getItemType = useCallback((item: SessionStreamListItem) => item.itemType, []);
+  const previousWidth = useRef<number | null>(null);
+  const resizeFrame = useRef<number | null>(null);
+  const handleLayout = useCallback(
+    ({ nativeEvent: { layout } }: LayoutChangeEvent) => {
+      const oldWidth = previousWidth.current;
+      previousWidth.current = layout.width;
+      if (oldWidth === null || oldWidth === layout.width || !isNearBottomRef.current) return;
+
+      // Reflow can move the last row even when the timeline items stay the same.
+      if (resizeFrame.current !== null) cancelAnimationFrame(resizeFrame.current);
+      resizeFrame.current = requestAnimationFrame(() => {
+        resizeFrame.current = null;
+        listRef.current?.scrollToEnd({ animated: false });
+      });
+    },
+    [isNearBottomRef, listRef],
+  );
+  useEffect(
+    () => () => {
+      if (resizeFrame.current !== null) cancelAnimationFrame(resizeFrame.current);
+    },
+    [],
+  );
 
   return (
     <FlashList
@@ -130,6 +154,7 @@ export function SessionStreamList({
       keyExtractor={keyExtractor}
       getItemType={getItemType}
       maxItemsInRecyclePool={24}
+      onLayout={handleLayout}
       onScroll={onScroll}
       onScrollBeginDrag={onScrollBeginDrag}
       onScrollEndDrag={onScrollEndDrag}
