@@ -14,7 +14,7 @@ describe("readableContentInset", () => {
     expect(width - inset * 2).toBe(READABLE_CONTENT_MAX_WIDTH);
   });
 
-  it("rounds down so the column never exceeds the window", () => {
-    expect(readableContentInset(725)).toBe(2);
+  it("caps the column at 720 points even when the inset is fractional", () => {
+    expect(readableContentInset(725)).toBe(2.5);
   });
 });

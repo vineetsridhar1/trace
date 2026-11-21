@@ -131,9 +131,8 @@ export default function SessionStreamScreen() {
 
   const navigateToPane = useCallback(
     (nextPane: SessionPaneMode) => {
-      const basePath = `/sessions/${groupId}/${sessionId}`;
-      const href = nextPane === "session" ? basePath : `${basePath}?pane=${nextPane}`;
-      router.replace(href);
+      const basePath = `/sessions/${groupId}/${sessionId}` as const;
+      router.replace(nextPane === "session" ? basePath : `${basePath}?pane=${nextPane}`);
     },
     [groupId, router, sessionId],
   );

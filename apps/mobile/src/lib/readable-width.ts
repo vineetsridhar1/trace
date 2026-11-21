@@ -7,5 +7,5 @@ export const READABLE_CONTENT_MAX_WIDTH = 720;
 
 /** Horizontal inset that centers a readable column inside `width`. */
 export function readableContentInset(width: number): number {
-  return Math.max(0, Math.floor((width - READABLE_CONTENT_MAX_WIDTH) / 2));
+  return Math.max(0, (width - READABLE_CONTENT_MAX_WIDTH) / 2);
 }
