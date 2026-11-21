@@ -9,6 +9,7 @@ import {
 } from "react-native";
 import { FlashList, type FlashListRef } from "@shopify/flash-list";
 import Animated, { Keyframe, type SharedValue } from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text } from "@/components/design-system";
 import { useReadableContentInset } from "@/hooks/useReadableContentInset";
 import { useTheme } from "@/theme";
@@ -78,6 +79,7 @@ export function SessionStreamList({
   fetchOlderEvents,
 }: SessionStreamListProps) {
   const theme = useTheme();
+  const { top: topSafeArea } = useSafeAreaInsets();
   const contentInset = useReadableContentInset();
   const horizontalPadding = theme.spacing.lg;
   const extraData = useMemo(() => ({ context: renderContext }), [renderContext]);
@@ -161,6 +163,8 @@ export function SessionStreamList({
       onMomentumScrollBegin={onMomentumScrollBegin}
       onMomentumScrollEnd={onMomentumScrollEnd}
       scrollEventThrottle={16}
+      // With a side status bar, iOS can treat header taps as scroll-to-top gestures.
+      scrollsToTop={topSafeArea > 0}
       keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}
       keyboardShouldPersistTaps="handled"
       onStartReached={hasOlder && !loadingOlder ? fetchOlderEvents : undefined}
