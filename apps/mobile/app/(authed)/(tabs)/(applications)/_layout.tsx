@@ -2,7 +2,6 @@ import { Stack, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuthStore, type AuthState } from "@trace/client-core";
 import { TopBarPill } from "@/components/navigation/TopBarPill";
-<<<<<<< HEAD
 import { createApplication, createDesign } from "@/lib/createQuickSession";
 import { useTheme } from "@/theme";
 
