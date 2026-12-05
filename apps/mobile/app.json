@@ -16,6 +16,7 @@
     },
     "ios": {
       "bundleIdentifier": "org.gettrace",
+      "deploymentTarget": "15.1",
       "supportsTablet": false,
       "associatedDomains": ["applinks:app.gettrace.org"],
       "infoPlist": {
@@ -63,6 +64,7 @@
       "expo-router",
       "expo-dev-client",
       "./plugins/with-ios-scenes",
+      "./plugins/with-ios-pod-deployment-target",
       [
         "expo-camera",
         {
