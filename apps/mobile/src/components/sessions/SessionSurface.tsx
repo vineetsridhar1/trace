@@ -7,6 +7,7 @@ import {
   type KeyboardEvent,
   type LayoutChangeEvent,
 } from "react-native";
+import { useFocusEffect } from "expo-router";
 import { BottomTabBarHeightContext } from "react-native-bottom-tabs";
 import { KeyboardStickyView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -16,6 +17,7 @@ import { ActiveTodoStrip } from "@/components/sessions/ActiveTodoStrip";
 import { BridgeAccessNotice } from "@/components/sessions/BridgeAccessNotice";
 import {
   CloudRuntimeNotice,
+  CLOUD_RUNTIME_BOOTING_STATES,
   getCloudRuntimeLifecycleState,
 } from "@/components/sessions/CloudRuntimeNotice";
 import { PendingInputBar } from "@/components/sessions/PendingInputBar";
@@ -33,6 +35,8 @@ import { isBridgeInteractionAllowed, useBridgeRuntimeAccess } from "@/hooks/useB
 import { useEnsureSessionGroupDetail } from "@/hooks/useSessionGroupDetail";
 import { useSessionDetail } from "@/hooks/useSessionDetail";
 import { useSessionPendingInput } from "@/hooks/useSessionPendingInput";
+import { useFoldLayout } from "@/hooks/useFoldLayout";
+import { useReadableContentInset } from "@/hooks/useReadableContentInset";
 import { useTheme } from "@/theme";
 import { useMobileUIStore } from "@/stores/ui";
 
@@ -118,16 +122,21 @@ export function SessionSurface({
     hosting,
     connection: sessionConnection ?? groupConnection,
   });
+  const queueWhileStarting =
+    runtimeLifecycleState !== null && CLOUD_RUNTIME_BOOTING_STATES.has(runtimeLifecycleState);
   const bridgeLocked =
     agentStatus !== "not_started" &&
     !runtimeLifecycleState &&
     !isBridgeInteractionAllowed(bridgeAccess);
   const insets = useSafeAreaInsets();
+  const contentInset = useReadableContentInset();
   const tabBarHeight = useContext(BottomTabBarHeightContext) ?? 0;
   const [composerHeight, setComposerHeight] = useState(0);
   const [editingQueuedMessageId, setEditingQueuedMessageId] = useState<string | null>(null);
   const [keyboardVisible, setKeyboardVisible] = useState(false);
   const [keyboardInset, setKeyboardInset] = useState(0);
+  const aboveKeyboardPane = useFoldLayout()?.vertical === false;
+  const keyboardCoversPane = keyboardVisible && !aboveKeyboardPane;
   const restingBottomOffset = Math.max(0, tabBarHeight - insets.bottom);
   const handleComposerLayout = useCallback((e: LayoutChangeEvent) => {
     setComposerHeight(e.nativeEvent.layout.height);
@@ -169,31 +178,25 @@ export function SessionSurface({
   }, [insets.bottom]);
   const streamBottomInset =
     composerHeight +
-    (keyboardVisible
+    (keyboardCoversPane
       ? keyboardInset + COMPOSER_KEYBOARD_GAP + STREAM_COMPOSER_CLEARANCE
       : restingBottomOffset);
   const floatingBottomOffset =
-    composerHeight + (keyboardVisible ? keyboardInset + COMPOSER_KEYBOARD_GAP : 0);
+    composerHeight + (keyboardCoversPane ? keyboardInset + COMPOSER_KEYBOARD_GAP : 0);
 
-  useEffect(() => {
-    if (!groupId) return;
-    const store = useMobileUIStore.getState();
-    if (store.activeSessionGroupId !== groupId) {
-      store.setActiveSessionGroupId(groupId);
-    }
-    if (store.activeSessionId !== sessionId) {
-      store.setActiveSessionId(sessionId);
-    }
-    return () => {
-      const current = useMobileUIStore.getState();
-      if (current.activeSessionGroupId === groupId && current.activeSessionGroupId !== null) {
-        current.setActiveSessionGroupId(null);
-      }
-      if (current.activeSessionId === sessionId && current.activeSessionId !== null) {
-        current.setActiveSessionId(null);
-      }
-    };
-  }, [groupId, sessionId]);
+  useFocusEffect(
+    useCallback(() => {
+      if (!groupId) return;
+
+      useMobileUIStore.getState().setActiveSessionId(sessionId);
+      return () => {
+        const current = useMobileUIStore.getState();
+        if (current.activeSessionId === sessionId) {
+          current.setActiveSessionId(null);
+        }
+      };
+    }, [groupId, sessionId]),
+  );
 
   if (!groupId || (loading && !groupName)) {
     return (
@@ -231,6 +234,7 @@ export function SessionSurface({
         />
       </View>
       <KeyboardStickyView
+        enabled={!aboveKeyboardPane}
         offset={{ opened: -COMPOSER_KEYBOARD_GAP }}
         pointerEvents="box-none"
         style={styles.overlayHost}
@@ -240,12 +244,13 @@ export function SessionSurface({
           style={[
             styles.composerStack,
             {
+              paddingHorizontal: contentInset,
               paddingBottom: getSessionSurfaceComposerBottomPadding({
                 keyboardVisible,
                 tabBarHeight,
                 bottomInset: insets.bottom,
                 spacingMd: theme.spacing.md,
-                bridgeLocked: bridgeLocked || !!runtimeLifecycleState,
+                bridgeLocked: bridgeLocked || (!!runtimeLifecycleState && !queueWhileStarting),
               }),
             },
           ]}
@@ -256,6 +261,28 @@ export function SessionSurface({
               <View style={[styles.accessNoticeWrap, { paddingHorizontal: theme.spacing.md }]}>
                 <CloudRuntimeNotice connectionState={runtimeLifecycleState} />
               </View>
+              {queueWhileStarting ? (
+                <>
+                  <QueuedMessagesStrip
+                    sessionId={sessionId}
+                    editingId={editingQueuedMessageId}
+                    onEditMessage={setEditingQueuedMessageId}
+                  />
+                  {editingQueuedMessageId ? (
+                    <QueuedMessageComposerEditor
+                      id={editingQueuedMessageId}
+                      onClose={() => setEditingQueuedMessageId(null)}
+                    />
+                  ) : (
+                    <SessionInputComposer
+                      sessionId={sessionId}
+                      keyboardVisible={keyboardVisible}
+                      bottomSafeAreaInset={keyboardVisible ? 0 : undefined}
+                      queueOnly
+                    />
+                  )}
+                </>
+              ) : null}
             </>
           ) : bridgeLocked ? (
             <>

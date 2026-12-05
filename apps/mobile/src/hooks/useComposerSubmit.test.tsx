@@ -32,6 +32,7 @@ declare global {
 let submit: ((draft: string, mode: ComposerMode) => Promise<void>) | null = null;
 let draftState: MockDraftState;
 let isActive = false;
+let queueOnly = false;
 let mutationName: unknown = null;
 let mutationVariables: Record<string, unknown> | null = null;
 const onFailure = vi.fn();
@@ -98,6 +99,7 @@ function Harness() {
   const result = useComposerSubmit({
     sessionId: "session-1",
     isActive,
+    queueOnly,
     onFailure,
     onSuccess,
   });
@@ -110,6 +112,7 @@ describe("useComposerSubmit", () => {
     globalThis.IS_REACT_ACT_ENVIRONMENT = true;
     submit = null;
     isActive = false;
+    queueOnly = false;
     mutationName = null;
     mutationVariables = null;
     onFailure.mockClear();
@@ -182,7 +185,25 @@ describe("useComposerSubmit", () => {
     );
   });
 
-  it("uploads attachments and passes attachment keys when queueing active session messages", async () => {
+  it.each([false, true])("queues during startup with active=%s", async (active) => {
+    isActive = active;
+    queueOnly = true;
+    draftState.attachments = {};
+
+    await act(async () => {
+      TestRenderer.create(<Harness />);
+    });
+    await act(async () => submit?.("Follow up", "code"));
+
+    expect(mutationName).toBe("queueSessionMessage");
+    expect(mutationVariables).toMatchObject({ sessionId: "session-1", text: "wrapped:Follow up" });
+    expect(reconcileOptimisticSessionMessageMock).not.toHaveBeenCalled();
+    expect(onSuccess).toHaveBeenCalledTimes(1);
+    expect(onFailure).not.toHaveBeenCalled();
+  });
+
+  it.each([false, true])("queues attachments with queueOnly=%s", async (startup) => {
+    queueOnly = startup;
     isActive = true;
     uploadFileMock.mockResolvedValueOnce("uploads/org-1/key-notes.docx");
 

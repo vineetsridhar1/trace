@@ -21,6 +21,7 @@ interface UseComposerSubmitOptions {
   sessionId: string;
   /** Whether the agent is actively working — send switches to queue. */
   isActive: boolean;
+  queueOnly?: boolean;
   /** Called with the draft text + a human error message when send/queue fails. */
   onFailure: (draft: string, message: string) => void;
   /** Called on success so the UI can clear the draft + error state. */
@@ -30,6 +31,7 @@ interface UseComposerSubmitOptions {
 export function useComposerSubmit({
   sessionId,
   isActive,
+  queueOnly = false,
   onFailure,
   onSuccess,
 }: UseComposerSubmitOptions) {
@@ -87,14 +89,14 @@ export function useComposerSubmit({
           }
         }
 
-        if (isActive) {
+        if (isActive || queueOnly) {
           const result = await getClient()
             .mutation(QUEUE_SESSION_MESSAGE_MUTATION, {
               sessionId,
               text: wrapped,
               attachmentKeys: attachmentKeys.length > 0 ? attachmentKeys : undefined,
               interactionMode,
-          })
+            })
             .toPromise();
           if (result.error) throw result.error;
           // Queue updates are ordinarily applied by queued_message_added. If
@@ -163,7 +165,7 @@ export function useComposerSubmit({
         setSending(false);
       }
     },
-    [isActive, onFailure, onSuccess, sending, sessionId],
+    [isActive, queueOnly, onFailure, onSuccess, sending, sessionId],
   );
 
   return { submit, sending };

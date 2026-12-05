@@ -3,12 +3,15 @@ import {
   Platform,
   StyleSheet,
   View,
+  type LayoutChangeEvent,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
 } from "react-native";
 import { FlashList, type FlashListRef } from "@shopify/flash-list";
 import Animated, { Keyframe, type SharedValue } from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text } from "@/components/design-system";
+import { useReadableContentInset } from "@/hooks/useReadableContentInset";
 import { useTheme } from "@/theme";
 import { ConnectionLostBanner } from "./nodes/ConnectionLostBanner";
 import { renderNode, type NodeRenderContext } from "./nodes";
@@ -76,6 +79,8 @@ export function SessionStreamList({
   fetchOlderEvents,
 }: SessionStreamListProps) {
   const theme = useTheme();
+  const { top: topSafeArea } = useSafeAreaInsets();
+  const contentInset = useReadableContentInset();
   const horizontalPadding = theme.spacing.lg;
   const extraData = useMemo(() => ({ context: renderContext }), [renderContext]);
   // Suppress entrance on the initial render so the first batch doesn't
@@ -118,6 +123,29 @@ export function SessionStreamList({
 
   const keyExtractor = useCallback((item: SessionStreamListItem) => item.key, []);
   const getItemType = useCallback((item: SessionStreamListItem) => item.itemType, []);
+  const previousWidth = useRef<number | null>(null);
+  const resizeFrame = useRef<number | null>(null);
+  const handleLayout = useCallback(
+    ({ nativeEvent: { layout } }: LayoutChangeEvent) => {
+      const oldWidth = previousWidth.current;
+      previousWidth.current = layout.width;
+      if (oldWidth === null || oldWidth === layout.width || !isNearBottomRef.current) return;
+
+      // Reflow can move the last row even when the timeline items stay the same.
+      if (resizeFrame.current !== null) cancelAnimationFrame(resizeFrame.current);
+      resizeFrame.current = requestAnimationFrame(() => {
+        resizeFrame.current = null;
+        listRef.current?.scrollToEnd({ animated: false });
+      });
+    },
+    [isNearBottomRef, listRef],
+  );
+  useEffect(
+    () => () => {
+      if (resizeFrame.current !== null) cancelAnimationFrame(resizeFrame.current);
+    },
+    [],
+  );
 
   return (
     <FlashList
@@ -128,12 +156,15 @@ export function SessionStreamList({
       keyExtractor={keyExtractor}
       getItemType={getItemType}
       maxItemsInRecyclePool={24}
+      onLayout={handleLayout}
       onScroll={onScroll}
       onScrollBeginDrag={onScrollBeginDrag}
       onScrollEndDrag={onScrollEndDrag}
       onMomentumScrollBegin={onMomentumScrollBegin}
       onMomentumScrollEnd={onMomentumScrollEnd}
       scrollEventThrottle={16}
+      // With a side status bar, iOS can treat header taps as scroll-to-top gestures.
+      scrollsToTop={topSafeArea > 0}
       keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}
       keyboardShouldPersistTaps="handled"
       onStartReached={hasOlder && !loadingOlder ? fetchOlderEvents : undefined}
@@ -146,6 +177,7 @@ export function SessionStreamList({
       contentContainerStyle={{
         paddingTop: theme.spacing.md + topInset,
         paddingBottom: theme.spacing.md + bottomInset,
+        paddingHorizontal: contentInset,
       }}
       scrollIndicatorInsets={{ top: topInset, bottom: bottomInset }}
       ListHeaderComponent={

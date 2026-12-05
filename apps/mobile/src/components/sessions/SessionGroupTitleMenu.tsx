@@ -24,6 +24,8 @@ import type { SessionGroupStatus } from "@trace/gql";
 import { ListRow, TraceLoader, Text } from "@/components/design-system";
 import { SessionStatusIndicator } from "@/components/channels/SessionStatusIndicator";
 import { haptic } from "@/lib/haptics";
+import { getFoldLayout } from "@/lib/mobile-layout";
+import { useDisplayFold } from "@/stores/display-fold";
 import { alpha, useTheme } from "@/theme";
 import { LinkedCheckoutPanelSection } from "./LinkedCheckoutPanelSection";
 
@@ -65,6 +67,11 @@ export function SessionGroupTitleMenu({
   fullWidth,
   expandLeftInset = 0,
 }: SessionGroupTitleMenuProps) {
+  const { width, height } = useWindowDimensions();
+  const { top, right, bottom, left } = useSafeAreaInsets();
+  const fold = useDisplayFold((state) => state.fold);
+  const layout = getFoldLayout(fold, width, height);
+
   if (!isLiquidGlassAvailable()) {
     return (
       <FallbackTitlePill
@@ -75,14 +82,17 @@ export function SessionGroupTitleMenu({
       />
     );
   }
+  // The modal's measured anchor is only valid for the current viewport.
   return (
     <MorphingTitle
+      key={`${width}:${height}:${top}:${right}:${left}:${fold?.x}:${fold?.y}:${fold?.width}:${fold?.height}`}
       groupId={groupId}
       sessionId={sessionId}
       browserEnabled={browserEnabled}
       onOpenBrowser={onOpenBrowser}
       fullWidth={fullWidth}
       expandLeftInset={expandLeftInset}
+      safeWindowHeight={layout?.vertical === false ? layout.leadingSize : height - bottom}
     />
   );
 }
@@ -94,7 +104,8 @@ function MorphingTitle({
   onOpenBrowser,
   fullWidth,
   expandLeftInset = 0,
-}: SessionGroupTitleMenuProps) {
+  safeWindowHeight,
+}: SessionGroupTitleMenuProps & { safeWindowHeight: number }) {
   const theme = useTheme();
   const [open, setOpen] = useState(false);
   // Keeps panel content mounted through the close animation so it can fade out.
@@ -107,8 +118,6 @@ function MorphingTitle({
   );
   const anchorRef = useRef<View>(null);
   const progress = useSharedValue(0);
-  const window = useWindowDimensions();
-  const insets = useSafeAreaInsets();
 
   const handleAnchorLayout = useCallback((e: LayoutChangeEvent) => {
     setTriggerWidth(e.nativeEvent.layout.width);
@@ -145,7 +154,7 @@ function MorphingTitle({
   const endWidth = Math.max(fullWidth, startWidth);
   const availablePanelHeight = Math.max(
     PILL_HEIGHT,
-    window.height - (triggerPos?.y ?? 0) - insets.bottom - PANEL_VIEWPORT_MARGIN,
+    safeWindowHeight - (triggerPos?.y ?? 0) - PANEL_VIEWPORT_MARGIN,
   );
   const panelHeight = Math.min(PANEL_MAX_HEIGHT, availablePanelHeight);
 

@@ -9,6 +9,7 @@ import { buildRunScriptsCommand, isRunScriptArray } from "@/lib/runScripts";
 import { getClient } from "@/lib/urql";
 import { useMobileUIStore } from "@/stores/ui";
 import { useTheme } from "@/theme";
+import { SessionPullRequestIndicators } from "@/components/sessions/SessionPullRequestIndicators";
 import { SessionActionsMenu, type SessionMenuAction } from "./SessionActionsMenu";
 import { DesignPickerSheetContent } from "./DesignPickerSheetContent";
 import { SessionMovePickerSheetContent } from "./SessionMovePickerSheetContent";
@@ -190,7 +191,13 @@ export function SessionGroupHeader({
   }, [groupId, router, sessionId]);
 
   const menuItems = useMemo(() => {
-    const items: SessionMenuAction[] = [];
+    const items: SessionMenuAction[] = [
+      {
+        title: "Rename workspace",
+        systemIcon: "pencil",
+        onPress: () => router.push({ pathname: "/sheets/rename-workspace", params: { groupId } }),
+      },
+    ];
     if (sessionId && !sessionOptimistic) {
       items.push({
         title: "Tabs & terminals",
@@ -254,6 +261,8 @@ export function SessionGroupHeader({
     }
     return items;
   }, [
+    router,
+    groupId,
     archivedAt,
     canShowApplications,
     canMoveSession,
@@ -305,6 +314,7 @@ export function SessionGroupHeader({
         />
         <SessionActionsMenu actions={menuItems} accessibilityLabel="Session actions" />
       </View>
+      <SessionPullRequestIndicators sessionGroupId={groupId} sessionId={sessionId} expanded />
       {sessionId ? (
         <SessionTabSwitcherSheet
           open={tabSwitcherOpen}

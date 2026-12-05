@@ -9,7 +9,10 @@ import { useMobileUIStore } from "@/stores/ui";
  * Returns `false` when no session id or session-group id is available so
  * callers can short-circuit.
  */
-export function tryOpenSessionPlayer(sessionId: string | null | undefined): boolean {
+export function tryOpenSessionPlayer(
+  sessionId: string | null | undefined,
+  navigate?: (groupId: string, sessionId: string) => void,
+): boolean {
   if (!sessionId) return false;
 
   const ui = useMobileUIStore.getState();
@@ -17,7 +20,11 @@ export function tryOpenSessionPlayer(sessionId: string | null | undefined): bool
   if (!sessionGroupId) return false;
 
   ui.setOverlaySessionId(sessionId);
-  router.push(`/sessions/${sessionGroupId}/${sessionId}` as never);
+  if (navigate) {
+    navigate(sessionGroupId, sessionId);
+  } else {
+    router.push(`/sessions/${sessionGroupId}/${sessionId}` as never);
+  }
   return true;
 }
 

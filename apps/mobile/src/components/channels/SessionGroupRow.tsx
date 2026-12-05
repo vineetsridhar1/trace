@@ -1,3 +1,4 @@
+import { useRouter } from "expo-router";
 import { memo, useCallback, useMemo } from "react";
 import { Pressable, StyleSheet, View, type NativeSyntheticEvent } from "react-native";
 import Animated from "react-native-reanimated";
@@ -13,6 +14,7 @@ import {
   useEntityField,
 } from "@trace/client-core";
 import { Avatar, Chip, Text } from "@/components/design-system";
+import { SessionPullRequestIndicators } from "@/components/sessions/SessionPullRequestIndicators";
 import { SessionStatusIndicator } from "@/components/channels/SessionStatusIndicator";
 import { buildSessionRowAccessibilityLabel } from "@/lib/accessibility";
 import { getClient } from "@/lib/urql";
@@ -20,6 +22,7 @@ import { haptic } from "@/lib/haptics";
 import { usePressScale } from "@/lib/motion";
 import { prefetchSessionPlayer, tryOpenSessionPlayer } from "@/lib/sessionPlayer";
 import { useAttachedCheckoutForGroup } from "@/stores/bridges";
+import { useMobileUIStore } from "@/stores/ui";
 import { useTheme } from "@/theme";
 import { useLatestSessionIdForGroup } from "@/hooks/useChannelSessionGroups";
 import { CHIP_LABELS, mapStatusToChipVariant } from "@/lib/sessionGroupStatus";
@@ -29,14 +32,17 @@ export interface SessionGroupRowProps {
   groupId: string;
   hideStatusChip?: boolean;
   hideAvatar?: boolean;
+  onOpenSession?: (sessionId: string) => void;
 }
 
 export const SessionGroupRow = memo(function SessionGroupRow({
   groupId,
   hideStatusChip = false,
   hideAvatar = false,
+  onOpenSession,
 }: SessionGroupRowProps) {
   const theme = useTheme();
+  const router = useRouter();
   const name = useEntityField("sessionGroups", groupId, "name");
   const status = useEntityField("sessionGroups", groupId, "status");
   const branch = useEntityField("sessionGroups", groupId, "branch");
@@ -46,6 +52,9 @@ export const SessionGroupRow = memo(function SessionGroupRow({
     | undefined;
   const archivedAt = useEntityField("sessionGroups", groupId, "archivedAt");
   const attached = useAttachedCheckoutForGroup(groupId);
+  const selected = useMobileUIStore(
+    (state) => onOpenSession !== undefined && state.activeSessionGroupId === groupId,
+  );
 
   const latestSessionId = useLatestSessionIdForGroup(groupId);
   const latestSessionRepo = useEntityField("sessions", latestSessionId ?? "", "repo") as
@@ -66,11 +75,11 @@ export const SessionGroupRow = memo(function SessionGroupRow({
     | undefined;
 
   const handlePress = useCallback(() => {
-    if (!latestSessionId) return;
+    if (!latestSessionId || selected) return;
     void haptic.light();
     prefetchSessionPlayer(latestSessionId);
-    tryOpenSessionPlayer(latestSessionId);
-  }, [latestSessionId]);
+    (onOpenSession ?? tryOpenSessionPlayer)(latestSessionId);
+  }, [latestSessionId, onOpenSession, selected]);
 
   const handleArchive = useCallback(async () => {
     void haptic.medium();
@@ -91,7 +100,7 @@ export const SessionGroupRow = memo(function SessionGroupRow({
   const isArchived = Boolean(archivedAt) || status === "archived";
 
   const actions = useMemo<ContextMenuAction[]>(() => {
-    const items: ContextMenuAction[] = [];
+    const items: ContextMenuAction[] = [{ title: "Rename workspace", systemIcon: "pencil" }];
     if (!isArchived) {
       items.push({ title: "Archive workspace", systemIcon: "archivebox", destructive: true });
     }
@@ -102,7 +111,11 @@ export const SessionGroupRow = memo(function SessionGroupRow({
   const handleMenuPress = useCallback(
     (e: NativeSyntheticEvent<ContextMenuOnPressNativeEvent>) => {
       const idx = e.nativeEvent.index;
-      let cursor = 0;
+      if (idx === 0) {
+        router.push({ pathname: "/sheets/rename-workspace", params: { groupId } });
+        return;
+      }
+      let cursor = 1;
       if (!isArchived) {
         if (idx === cursor) {
           void handleArchive();
@@ -112,7 +125,7 @@ export const SessionGroupRow = memo(function SessionGroupRow({
       }
       if (idx === cursor) void handleCopyLink();
     },
-    [isArchived, handleArchive, handleCopyLink],
+    [isArchived, handleArchive, handleCopyLink, router, groupId],
   );
 
   // Subtle row scale on press — pairs with the bg highlight so the press
@@ -157,6 +170,7 @@ export const SessionGroupRow = memo(function SessionGroupRow({
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={accessibilityLabel}
+          accessibilityState={onOpenSession ? { selected } : undefined}
           onPress={handlePress}
           onPressIn={handlePressIn}
           onPressOut={onPressOut}
@@ -167,7 +181,7 @@ export const SessionGroupRow = memo(function SessionGroupRow({
               paddingVertical: theme.spacing.md,
               borderBottomWidth: StyleSheet.hairlineWidth,
               borderBottomColor: theme.colors.borderMuted,
-              backgroundColor: pressed ? theme.colors.surfaceElevated : "transparent",
+              backgroundColor: pressed || selected ? theme.colors.surfaceElevated : "transparent",
             },
           ]}
         >
@@ -223,6 +237,7 @@ export const SessionGroupRow = memo(function SessionGroupRow({
             ) : null}
           </View>
           <View style={styles.accessory}>
+            <SessionPullRequestIndicators sessionGroupId={groupId} />
             {!hideStatusChip && chipVariant ? (
               <Chip label={CHIP_LABELS[chipVariant]} variant={chipVariant} />
             ) : null}

@@ -22,6 +22,7 @@ import {
   type ConnectionAccessGrant,
   type ConnectionAccessRequest,
 } from "@/hooks/useConnections";
+import { useReadableContentInset } from "@/hooks/useReadableContentInset";
 
 export function ConnectionsBridgesList({
   initialReviewRequestId,
@@ -29,6 +30,7 @@ export function ConnectionsBridgesList({
   initialReviewRequestId?: string | null;
 }) {
   const theme = useTheme();
+  const contentInset = useReadableContentInset();
   const { connections, loading, error, refresh } = useConnections();
   const userId = useAuthStore((s) => s.user?.id ?? null);
   const [refreshing, setRefreshing] = useState(false);
@@ -232,7 +234,10 @@ export function ConnectionsBridgesList({
   return (
     <ScrollView
       contentInsetAdjustmentBehavior="automatic"
-      contentContainerStyle={[styles.content, { padding: theme.spacing.lg }]}
+      contentContainerStyle={[
+        styles.content,
+        { padding: theme.spacing.lg, paddingHorizontal: theme.spacing.lg + contentInset },
+      ]}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />}
     >
       {visibleConnections.map((connection) => (

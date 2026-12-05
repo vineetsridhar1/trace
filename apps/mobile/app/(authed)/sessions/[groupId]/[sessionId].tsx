@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Stack, useLocalSearchParams, useRouter } from "expo-router";
+import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
 import { getAuthHeaders, useEntityField } from "@trace/client-core";
@@ -67,6 +67,19 @@ export default function SessionStreamScreen() {
   const hydratedGroupId =
     (useEntityField("sessions", sessionId, "sessionGroupId") as string | null | undefined) ??
     groupId;
+  useFocusEffect(
+    useCallback(() => {
+      if (!hydratedGroupId) return;
+
+      useMobileUIStore.getState().setActiveSessionGroupId(hydratedGroupId);
+      return () => {
+        const current = useMobileUIStore.getState();
+        if (current.activeSessionGroupId === hydratedGroupId) {
+          current.setActiveSessionGroupId(null);
+        }
+      };
+    }, [hydratedGroupId]),
+  );
   const prUrl = useEntityField("sessionGroups", hydratedGroupId, "prUrl") as
     | string
     | null
@@ -131,9 +144,8 @@ export default function SessionStreamScreen() {
 
   const navigateToPane = useCallback(
     (nextPane: SessionPaneMode) => {
-      const basePath = `/sessions/${groupId}/${sessionId}`;
-      const href = nextPane === "session" ? basePath : `${basePath}?pane=${nextPane}`;
-      router.replace(href);
+      const basePath = `/sessions/${groupId}/${sessionId}` as const;
+      router.replace(nextPane === "session" ? basePath : `${basePath}?pane=${nextPane}`);
     },
     [groupId, router, sessionId],
   );
@@ -206,7 +218,11 @@ export default function SessionStreamScreen() {
   return (
     <Screen edges={["left", "right"]} background="background" style={styles.root}>
       <Stack.Screen options={{ headerShown: false }} />
-      <View pointerEvents="box-none" style={styles.headerOverlay}>
+      {/* Absolute children bypass Screen's safe-area padding. */}
+      <View
+        pointerEvents="box-none"
+        style={[styles.headerOverlay, { left: insets.left, right: insets.right }]}
+      >
         {showLoading ? null : (
           <View onLayout={handleOverlayLayout} style={{ paddingTop: insets.top }}>
             <SessionPageHeader
@@ -379,8 +395,6 @@ const styles = StyleSheet.create({
   headerOverlay: {
     position: "absolute",
     top: 0,
-    left: 0,
-    right: 0,
     zIndex: 10,
   },
   headerFade: {

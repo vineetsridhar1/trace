@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Modal, Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
+import { Modal, Pressable, StyleSheet, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Animated, {
@@ -9,6 +9,8 @@ import Animated, {
   withSpring,
   withTiming,
 } from "react-native-reanimated";
+import { READABLE_CONTENT_MAX_WIDTH } from "@/lib/readable-width";
+import { useSessionSheetLayout } from "@/hooks/useSessionSheetLayout";
 import { alpha, useTheme } from "@/theme";
 import { SessionTabSwitcherContent } from "./SessionTabSwitcherContent";
 
@@ -32,7 +34,7 @@ export function SessionTabSwitcherSheetBase({
 }: SessionTabSwitcherSheetProps) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
-  const { height: windowHeight } = useWindowDimensions();
+  const { windowHeight, sheetHeight, hostStyle } = useSessionSheetLayout();
   const [mounted, setMounted] = useState(open);
   const translateY = useSharedValue(windowHeight);
   const dragY = useSharedValue(0);
@@ -148,33 +150,35 @@ export function SessionTabSwitcherSheetBase({
             style={StyleSheet.absoluteFill}
           />
         </Animated.View>
-        <Animated.View
-          style={[
-            styles.sheet,
-            {
-              backgroundColor: theme.colors.surface,
-              borderColor: theme.colors.borderMuted,
-              height: windowHeight,
-              paddingBottom: Math.max(insets.bottom, theme.spacing.lg),
-              paddingTop: Math.max(insets.top, theme.spacing.sm),
-            },
-            sheetStyle,
-          ]}
-        >
-          <GestureDetector gesture={sheetGesture}>
-            <View style={styles.grabberSlot}>
-              <View style={[styles.grabber, { backgroundColor: theme.colors.borderMuted }]} />
+        <View pointerEvents="box-none" style={[styles.sheetHost, hostStyle]}>
+          <Animated.View
+            style={[
+              styles.sheet,
+              {
+                backgroundColor: theme.colors.surface,
+                borderColor: theme.colors.borderMuted,
+                height: sheetHeight,
+                paddingBottom: Math.max(insets.bottom, theme.spacing.lg),
+                paddingTop: Math.max(insets.top, theme.spacing.sm),
+              },
+              sheetStyle,
+            ]}
+          >
+            <GestureDetector gesture={sheetGesture}>
+              <View style={styles.grabberSlot}>
+                <View style={[styles.grabber, { backgroundColor: theme.colors.borderMuted }]} />
+              </View>
+            </GestureDetector>
+            <View style={[styles.content, { paddingHorizontal: theme.spacing.lg }]}>
+              <SessionTabSwitcherContent
+                groupId={groupId}
+                activeSessionId={activeSessionId}
+                activePane={activePane}
+                onClose={requestClose}
+              />
             </View>
-          </GestureDetector>
-          <View style={[styles.content, { paddingHorizontal: theme.spacing.lg }]}>
-            <SessionTabSwitcherContent
-              groupId={groupId}
-              activeSessionId={activeSessionId}
-              activePane={activePane}
-              onClose={requestClose}
-            />
-          </View>
-        </Animated.View>
+          </Animated.View>
+        </View>
       </View>
     </Modal>
   );
@@ -183,6 +187,9 @@ export function SessionTabSwitcherSheetBase({
 const styles = StyleSheet.create({
   root: {
     flex: 1,
+  },
+  sheetHost: {
+    ...StyleSheet.absoluteFillObject,
     justifyContent: "flex-end",
   },
   backdrop: {
@@ -190,6 +197,9 @@ const styles = StyleSheet.create({
   },
   sheet: {
     borderTopWidth: StyleSheet.hairlineWidth,
+    width: "100%",
+    maxWidth: READABLE_CONTENT_MAX_WIDTH,
+    alignSelf: "center",
   },
   grabberSlot: {
     alignItems: "center",

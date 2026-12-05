@@ -62,6 +62,7 @@
     "plugins": [
       "expo-router",
       "expo-dev-client",
+      "./plugins/with-ios-scenes",
       [
         "expo-camera",
         {

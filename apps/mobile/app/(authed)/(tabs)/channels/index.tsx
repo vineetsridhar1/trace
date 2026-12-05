@@ -11,6 +11,7 @@ import {
   type ChannelListItemKey,
 } from "@/hooks/useCodingChannels";
 import { refreshOrgData } from "@/hooks/useHydrate";
+import { useReadableContentInset } from "@/hooks/useReadableContentInset";
 import { handleUnauthorized } from "@/lib/auth";
 import { haptic } from "@/lib/haptics";
 import { orgRefreshStatus, useRefreshStatusStore } from "@/stores/refresh-status";
@@ -18,6 +19,7 @@ import { useTheme } from "@/theme";
 
 export default function ChannelsIndex() {
   const theme = useTheme();
+  const contentInset = useReadableContentInset();
   const activeOrgId = useAuthStore((s: AuthState) => s.activeOrgId);
 
   const [refreshing, setRefreshing] = useState(false);
@@ -62,6 +64,7 @@ export default function ChannelsIndex() {
       onRefresh={handleRefresh}
       refreshing={refreshing}
       ListEmptyComponent={<ChannelsEmpty error={loadError} onRetry={() => void handleRefresh()} />}
+      contentContainerStyle={{ paddingHorizontal: contentInset }}
       style={{ flex: 1, backgroundColor: theme.colors.background }}
     />
   );

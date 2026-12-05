@@ -21,6 +21,7 @@ import { Button, TraceLoader, Text } from "@/components/design-system";
 import { BridgeAccessNotice } from "@/components/sessions/BridgeAccessNotice";
 import { TerminalKeyToolbar } from "@/components/sessions/TerminalKeyToolbar";
 import { isBridgeTerminalAllowed, useBridgeRuntimeAccess } from "@/hooks/useBridgeRuntimeAccess";
+import { useFoldLayout } from "@/hooks/useFoldLayout";
 import { TerminalSocket } from "@/lib/terminal-ws";
 import { getClient } from "@/lib/urql";
 import { useMobileUIStore } from "@/stores/ui";
@@ -94,6 +95,7 @@ export function SessionTerminalPanel({ sessionId }: SessionTerminalPanelProps) {
   const [status, setStatus] = useState<TerminalViewStatus>("loading");
   const [message, setMessage] = useState<string | null>(null);
   const [keyboardInset, setKeyboardInset] = useState(0);
+  const aboveKeyboardPane = useFoldLayout()?.vertical === false;
   const queuedInitialCommand = useMobileUIStore(
     (state) => state.pendingTerminalInitialCommands[sessionId] ?? null,
   );
@@ -430,7 +432,10 @@ export function SessionTerminalPanel({ sessionId }: SessionTerminalPanelProps) {
     <View
       style={[
         styles.root,
-        { backgroundColor: theme.colors.background, paddingBottom: keyboardInset },
+        {
+          backgroundColor: theme.colors.background,
+          paddingBottom: aboveKeyboardPane ? 0 : keyboardInset,
+        },
       ]}
     >
       <View

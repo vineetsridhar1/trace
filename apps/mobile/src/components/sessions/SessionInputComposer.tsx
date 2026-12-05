@@ -65,6 +65,7 @@ interface SessionInputComposerProps {
   focusRequest?: number;
   bottomSafeAreaInset?: number;
   keyboardVisible?: boolean;
+  queueOnly?: boolean;
 }
 
 const EMPTY_ATTACHMENTS: FileAttachment[] = [];
@@ -84,6 +85,7 @@ export function SessionInputComposer({
   focusRequest,
   bottomSafeAreaInset,
   keyboardVisible = false,
+  queueOnly = false,
 }: SessionInputComposerProps) {
   const theme = useTheme();
   const router = useRouter();
@@ -105,10 +107,7 @@ export function SessionInputComposer({
     | SessionConnection
     | null
     | undefined;
-  const workdir = useEntityField("sessions", sessionId, "workdir") as
-    | string
-    | null
-    | undefined;
+  const workdir = useEntityField("sessions", sessionId, "workdir") as string | null | undefined;
   const channel = useEntityField("sessions", sessionId, "channel") as
     | { id: string }
     | null
@@ -117,21 +116,18 @@ export function SessionInputComposer({
     | string
     | null
     | undefined;
-  const sessionGroupKind = useEntityField(
-    "sessionGroups",
-    sessionGroupId ?? "",
-    "kind",
-  ) as string | null | undefined;
-  const groupConnection = useEntityField(
-    "sessionGroups",
-    sessionGroupId ?? "",
-    "connection",
-  ) as SessionConnection | null | undefined;
-  const groupWorkdir = useEntityField(
-    "sessionGroups",
-    sessionGroupId ?? "",
-    "workdir",
-  ) as string | null | undefined;
+  const sessionGroupKind = useEntityField("sessionGroups", sessionGroupId ?? "", "kind") as
+    | string
+    | null
+    | undefined;
+  const groupConnection = useEntityField("sessionGroups", sessionGroupId ?? "", "connection") as
+    | SessionConnection
+    | null
+    | undefined;
+  const groupWorkdir = useEntityField("sessionGroups", sessionGroupId ?? "", "workdir") as
+    | string
+    | null
+    | undefined;
   const isOptimistic = useEntityField("sessions", sessionId, "_optimistic");
 
   const [text, setText] = useState("");
@@ -214,6 +210,7 @@ export function SessionInputComposer({
   const { submit: runSubmit, sending } = useComposerSubmit({
     sessionId,
     isActive,
+    queueOnly,
     onFailure,
     onSuccess,
   });
@@ -222,22 +219,19 @@ export function SessionInputComposer({
   const trimmed = text.trim();
   const canInteract = !isTerminal && !sending && !stopping && !isDisconnected && !isOptimistic;
   const canSubmit = canInteract && (trimmed.length > 0 || attachments.length > 0);
-  const canStop = isActive && !stopping;
+  const canStop = isActive && !queueOnly && !stopping;
   const canAttach = canInteract && !pickingAttachment && attachments.length < MAX_ATTACHMENTS;
 
-  const showPasteButton =
-    canInteract &&
-    attachments.length < MAX_ATTACHMENTS &&
-    !pastingImage;
+  const showPasteButton = canInteract && attachments.length < MAX_ATTACHMENTS && !pastingImage;
 
   // Expanded controls should only show while the input is focused and the
   // software keyboard is up. Once the keyboard starts dismissing, fall back
   // to the collapsed row immediately instead of waiting for a later blur.
   const expanded = focused && keyboardVisible;
   const hasSendable = trimmed.length > 0 || attachments.length > 0;
-  const showSend = (isActive && focused) || (!isActive && hasSendable);
-  const showStop = isActive;
-  const showFocusedStop = isActive && focused;
+  const showSend = queueOnly || (isActive && focused) || (!isActive && hasSendable);
+  const showStop = isActive && !queueOnly;
+  const showFocusedStop = showStop && focused;
   const showLeadingControls = !hasSendable && !isActive;
   const activeSlashQuery = getActiveSlashCommandQuery(text, selection);
   const matchingSlashCommands = activeSlashQuery
@@ -380,7 +374,7 @@ export function SessionInputComposer({
       }
     }
 
-    if (currentTool === "pi" && trimmed === "/login") {
+    if (!queueOnly && currentTool === "pi" && trimmed === "/login") {
       if (!sessionGroupId) {
         setErrorDraft(trimmed);
         setErrorMessage("Cannot open Pi login terminal for this session");
@@ -395,7 +389,7 @@ export function SessionInputComposer({
     }
 
     if (!canSubmit) return;
-    if (canChangeBridge) {
+    if (!queueOnly && canChangeBridge) {
       void haptic.selection();
       Keyboard.dismiss();
       setActiveSheet("runtime");
@@ -410,6 +404,7 @@ export function SessionInputComposer({
     currentTool,
     mode,
     onSuccess,
+    queueOnly,
     router,
     runSubmit,
     sessionGroupId,
@@ -624,7 +619,7 @@ export function SessionInputComposer({
       ? "Session merged"
       : isOptimistic
         ? "Creating session…"
-        : isActive
+        : isActive || queueOnly
           ? "Queue a message…"
           : "Message…";
 
@@ -712,7 +707,7 @@ export function SessionInputComposer({
               exiting={trailingActionExit}
             >
               <SessionComposerActionButton
-                accessibilityLabel={isActive ? "Queue message" : "Send message"}
+                accessibilityLabel={isActive || queueOnly ? "Queue message" : "Send message"}
                 contentOpacity={canSubmit ? 1 : 0.35}
                 disabled={!canSubmit}
                 glassStyle={cardBorderAnimatedStyle}
