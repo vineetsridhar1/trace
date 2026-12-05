@@ -9,6 +9,7 @@ import { QueuedMessagesStrip, QueuedMessageComposerEditor } from "./QueuedMessag
 const session = vi.hoisted(() => ({ state: "connecting", hosting: "cloud" }));
 vi.mock("react-native", () => ({
   View: "View",
+  useWindowDimensions: () => ({ width: 390, height: 844 }),
   Platform: { OS: "ios" },
   Keyboard: { addListener: () => ({ remove() {} }) },
   StyleSheet: { create: (styles: unknown) => styles, absoluteFillObject: {}, hairlineWidth: 1 },
@@ -17,6 +18,7 @@ vi.mock("react-native-bottom-tabs", () => ({ BottomTabBarHeightContext: createCo
 vi.mock("react-native-keyboard-controller", () => ({ KeyboardStickyView: "KeyboardStickyView" }));
 vi.mock("react-native-safe-area-context", () => ({ useSafeAreaInsets: () => ({ bottom: 20 }) }));
 vi.mock("expo-symbols", () => ({ SymbolView: "SymbolView" }));
+vi.mock("expo-router", () => ({ useFocusEffect: () => undefined }));
 vi.mock("@trace/client-core", () => ({
   useEntityField: (_entity: string, _id: string, field: string) => {
     if (field === "sessionGroupId") return "group-1";

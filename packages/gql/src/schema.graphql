@@ -629,6 +629,26 @@ type RepoPortDefinition {
   healthPath: String
 }
 
+enum PullRequestReviewStatus {
+  approved
+  changes_requested
+  pending
+  unknown
+}
+
+enum PullRequestCheckStatus {
+  success
+  failure
+  pending
+  unknown
+}
+
+type SessionPullRequestStatus {
+  prUrl: String!
+  review: PullRequestReviewStatus!
+  checks: PullRequestCheckStatus!
+}
+
 type Project {
   id: ID!
   name: String!
@@ -2191,6 +2211,7 @@ type Query {
   """
   animationSessionGroups(organizationId: ID!, includeArchived: Boolean): [SessionGroup!]!
   sessionGroup(id: ID!): SessionGroup
+  sessionGroupPullRequestStatuses(ids: [ID!]!): [SessionPullRequestStatus!]!
   review(id: ID!): Review
   reviewForSessionGroup(sessionGroupId: ID!): Review
   "Read at most 80 lines from the immutable snapshot head, including files outside the diff."

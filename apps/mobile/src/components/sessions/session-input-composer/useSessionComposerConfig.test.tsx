@@ -80,15 +80,15 @@ it("resets unsupported effort when switching to Sol 6.1", async () => {
     reasoningEffort: "medium",
   });
 });
-it("preserves supported effort and exposes the model-specific maximum", async () => {
+it("resets an unsupported effort to the tool default", async () => {
   await render({ model: "gpt-6.1-sol", reasoningEffort: "max" });
-  expect(config.reasoningEffortOptions.map((effort) => effort.value)).toContain("max");
+  expect(config.reasoningEffortOptions.map((effort) => effort.value)).not.toContain("max");
   expect(config.reasoningEffortOptions.map((effort) => effort.value)).not.toContain("ultra");
   await config.handleModelChange("gpt-6-luna");
   expect(mocks.mutation).toHaveBeenCalledWith("updateSessionConfig", {
     sessionId: "session",
     model: "gpt-6-luna",
-    reasoningEffort: "max",
+    reasoningEffort: "medium",
   });
 });
 it("rolls back optimistic model changes if saving fails", async () => {

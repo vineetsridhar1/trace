@@ -71,7 +71,7 @@ export function useSessionComposerConfig({
   const handleModelChange = useCallback(
     async (newModel: string) => {
       if (model === newModel) return true;
-      const efforts = getReasoningEffortsForTool(currentTool, newModel);
+      const efforts = getReasoningEffortsForTool(currentTool);
       const nextEffort = efforts.some((option) => option.value === reasoningEffort)
         ? reasoningEffort
         : (getDefaultReasoningEffort(currentTool) ?? null);
@@ -123,7 +123,8 @@ export function useSessionComposerConfig({
 
   const canChangeBridge = isNotStarted && !isOptimistic;
 
-  const modelLabel = model ? getModelLabel(model) : "Model";
+  const effectiveModel = model ?? getDefaultModel(currentTool);
+  const modelLabel = effectiveModel ? getModelLabel(effectiveModel) : "Model";
   const modelOptions = useMemo(() => getModelsForTool(currentTool), [currentTool]);
   const reasoningEffortOptions = useMemo(
     () => getReasoningEffortsForTool(currentTool),
