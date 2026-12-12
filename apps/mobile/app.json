@@ -62,6 +62,14 @@
     "plugins": [
       "expo-router",
       "expo-dev-client",
+      [
+        "expo-build-properties",
+        {
+          "ios": {
+            "deploymentTarget": "15.1"
+          }
+        }
+      ],
       "./plugins/with-ios-scenes",
       [
         "expo-camera",
