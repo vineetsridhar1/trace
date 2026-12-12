@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { gql } from "urql";
+import { gql } from "@urql/core";
 import type { SessionPullRequestStatus } from "@trace/gql";
 import { AppState } from "react-native";
 import { getClient } from "@/lib/urql";
