@@ -19,8 +19,8 @@ import { useConnectionStore, type ConnectionState } from "@/stores/connection";
 import { useRefreshStatusStore } from "@/stores/refresh-status";
 
 const CHANNELS_QUERY = gql`
-  query MobileChannels($organizationId: ID!, $memberOnly: Boolean) {
-    channels(organizationId: $organizationId, memberOnly: $memberOnly) {
+  query MobileChannels($organizationId: ID!) {
+    channels(organizationId: $organizationId) {
       id
       name
       type
@@ -153,9 +153,7 @@ async function doRefreshOrgData(activeOrgId: string): Promise<RefreshOrgDataResu
   const client = getClient();
 
   const [channelsResult, groupsResult, sessionsResult] = await Promise.all([
-    client
-      .query(CHANNELS_QUERY, { organizationId: activeOrgId, memberOnly: true })
-      .toPromise(),
+    client.query(CHANNELS_QUERY, { organizationId: activeOrgId }).toPromise(),
     client.query(CHANNEL_GROUPS_QUERY, { organizationId: activeOrgId }).toPromise(),
     client
       .query(MY_SESSIONS_QUERY, {
