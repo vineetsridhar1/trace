@@ -1,0 +1,17 @@
+diff --git a/ios/TabViewImpl.swift b/ios/TabViewImpl.swift
+--- a/ios/TabViewImpl.swift
++++ b/ios/TabViewImpl.swift
+@@ -93,6 +93,13 @@ struct TabViewImpl: View {
+             }
+           }
+         #endif
++        #if os(iOS)
++          // iOS 27 can switch SwiftUI tabs without the legacy UIKit delegate
++          // callback. Forward the selection so React mounts the lazy scene.
++          if #available(iOS 27.0, *) {
++            onSelect(newValue)
++          }
++        #endif
+         #if os(tvOS) || os(macOS) || os(visionOS)
+           onSelect(newValue)
+         #endif
