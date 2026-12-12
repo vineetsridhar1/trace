@@ -70,6 +70,7 @@
           }
         }
       ],
+      "./plugins/with-ios-pod-deployment-target",
       "./plugins/with-ios-scenes",
       [
         "expo-camera",
