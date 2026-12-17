@@ -2546,6 +2546,7 @@ type Mutation {
     inputs: [ManualElementEditInput!]!
   ): [ManualElementEditResult!]!
   commitSessionGroupFileChanges(sessionGroupId: ID!, message: String): String!
+  discardSessionGroupFileChanges(sessionGroupId: ID!): Boolean!
   revertSessionGroupFileChange(sessionGroupId: ID!, filePath: String!): Boolean!
   requestBridgeAccess(
     runtimeInstanceId: ID!

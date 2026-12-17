@@ -41,6 +41,7 @@ interface CommitSessionGroupChangesDialogProps {
   pending: boolean;
   onClose: () => void;
   onCommit: (message: string) => Promise<void>;
+  onDiscardAll?: () => Promise<void>;
   onChangesUpdated?: (hasChanges: boolean) => void;
 }
 
@@ -50,6 +51,7 @@ export function CommitSessionGroupChangesDialog({
   pending,
   onClose,
   onCommit,
+  onDiscardAll,
   onChangesUpdated,
 }: CommitSessionGroupChangesDialogProps) {
   const [files, setFiles] = useState<DesktopLinkedCheckoutChangedFile[]>([]);
@@ -285,6 +287,28 @@ export function CommitSessionGroupChangesDialog({
                 </Button>
               </div>
             </div>
+
+            {onDiscardAll ? (
+              <div className="mt-3 rounded-lg border border-destructive/40 p-3">
+                <div className="flex items-center gap-2 text-sm font-medium">
+                  <RotateCcw size={14} className="text-destructive" />
+                  Discard All Changes
+                </div>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Reset this workspace to its last commit and remove untracked files. This cannot be
+                  undone.
+                </p>
+                <div className="mt-3 flex justify-end">
+                  <Button
+                    variant="destructive"
+                    onClick={() => void onDiscardAll()}
+                    disabled={pending}
+                  >
+                    Discard Changes
+                  </Button>
+                </div>
+              </div>
+            ) : null}
 
             <div className="mt-4 flex justify-end">
               <Button variant="ghost" onClick={onClose} disabled={pending}>

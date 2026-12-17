@@ -23,6 +23,7 @@ import {
   handleCommitFileChanges,
   handleWorktreeChanges,
   handleRevertWorktreeFile,
+  handleDiscardWorktreeChanges,
   handleBranchDiff,
   handleFileAtRef,
   handleListSkills,
@@ -1795,6 +1796,14 @@ export class BridgeClient implements IBridgeClient {
       }
       case "revert_worktree_file": {
         void handleRevertWorktreeFile(cmd, this.sessionWorkdirs, (msg) => this.send(msg), {
+          fs,
+          path,
+          gitExec: this.gitExec,
+        });
+        break;
+      }
+      case "discard_worktree_changes": {
+        void handleDiscardWorktreeChanges(cmd, this.sessionWorkdirs, (msg) => this.send(msg), {
           fs,
           path,
           gitExec: this.gitExec,

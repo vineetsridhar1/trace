@@ -269,6 +269,13 @@ export interface BridgeRevertWorktreeFileCommand {
   workdirHint?: string;
 }
 
+export interface BridgeDiscardWorktreeChangesCommand {
+  type: "discard_worktree_changes";
+  requestId: string;
+  sessionId: string;
+  workdirHint?: string;
+}
+
 export interface BridgeBranchDiffCommand {
   type: "branch_diff";
   requestId: string;
@@ -534,6 +541,7 @@ export type BridgeCommand =
   | BridgeCommitScopedFileChangesCommand
   | BridgeWorktreeChangesCommand
   | BridgeRevertWorktreeFileCommand
+  | BridgeDiscardWorktreeChangesCommand
   | BridgeBranchDiffCommand
   | BridgeFileAtRefCommand
   | BridgeListSkillsCommand
@@ -858,6 +866,12 @@ export interface BridgeRevertWorktreeFileResult {
   error?: string;
 }
 
+export interface BridgeDiscardWorktreeChangesResult {
+  type: "discard_worktree_changes_result";
+  requestId: string;
+  error?: string;
+}
+
 export interface BridgeBranchDiffFile {
   path: string;
   status: string;
@@ -1047,6 +1061,7 @@ export type BridgeMessage =
   | BridgeFileCommitResult
   | BridgeWorktreeChangesResult
   | BridgeRevertWorktreeFileResult
+  | BridgeDiscardWorktreeChangesResult
   | BridgeBranchDiffResult
   | BridgeFileAtRefResult
   | BridgeSkillsResult
@@ -1637,6 +1652,36 @@ export async function handleRevertWorktreeFile(
       type: "revert_worktree_file_result",
       requestId: cmd.requestId,
       error: err instanceof Error ? err.message : "Failed to revert file",
+    });
+  }
+}
+
+export async function handleDiscardWorktreeChanges(
+  cmd: BridgeDiscardWorktreeChangesCommand,
+  sessionWorkdirs: ReadonlyMap<string, string>,
+  send: (msg: BridgeMessage) => void,
+  deps: { fs: BridgeFsLike; path: BridgePathLike; gitExec: GitExecFn },
+): Promise<void> {
+  const workdir = sessionWorkdirs.get(cmd.sessionId) ?? cmd.workdirHint;
+  if (!workdir) {
+    send({
+      type: "discard_worktree_changes_result",
+      requestId: cmd.requestId,
+      error: `No workdir known for session ${cmd.sessionId}`,
+    });
+    return;
+  }
+
+  try {
+    const realWorkdir = await deps.fs.promises.realpath(deps.path.resolve(workdir));
+    await deps.gitExec(["reset", "--hard", "HEAD"], realWorkdir);
+    await deps.gitExec(["clean", "-fd"], realWorkdir);
+    send({ type: "discard_worktree_changes_result", requestId: cmd.requestId });
+  } catch (err) {
+    send({
+      type: "discard_worktree_changes_result",
+      requestId: cmd.requestId,
+      error: err instanceof Error ? err.message : "Failed to discard changes",
     });
   }
 }

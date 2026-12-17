@@ -1086,6 +1086,7 @@ export type Mutation = {
   commentOnTicket: Event;
   commitLinkedCheckoutChanges: LinkedCheckoutActionResult;
   commitSessionGroupFileChanges: Scalars["String"]["output"];
+  discardSessionGroupFileChanges: Scalars["Boolean"]["output"];
   convertSessionGroup: Session;
   createAgentEnvironment: AgentEnvironment;
   createChannel: Channel;
@@ -1302,6 +1303,10 @@ export type MutationCommitLinkedCheckoutChangesArgs = {
 
 export type MutationCommitSessionGroupFileChangesArgs = {
   message?: InputMaybe<Scalars["String"]["input"]>;
+  sessionGroupId: Scalars["ID"]["input"];
+};
+
+export type MutationDiscardSessionGroupFileChangesArgs = {
   sessionGroupId: Scalars["ID"]["input"];
 };
 

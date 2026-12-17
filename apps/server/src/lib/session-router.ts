@@ -16,6 +16,7 @@ import type {
   BridgeCommitScopedFileChangesCommand,
   BridgeWorktreeChangesCommand,
   BridgeRevertWorktreeFileCommand,
+  BridgeDiscardWorktreeChangesCommand,
   BridgeLinkedCheckoutChangedFile,
   BridgeWorktreeChangesPayload,
   BridgeBranchDiffCommand,
@@ -81,6 +82,7 @@ export type SessionCommand =
   | BridgeCommitScopedFileChangesCommand
   | BridgeWorktreeChangesCommand
   | BridgeRevertWorktreeFileCommand
+  | BridgeDiscardWorktreeChangesCommand
   | BridgeBranchDiffCommand
   | BridgeFileAtRefCommand
   | BridgeListSkillsCommand
@@ -497,6 +499,10 @@ export class SessionRouter {
     }
   >();
   private pendingRevertWorktreeFileRequests = new Map<
+    string,
+    { runtimeId: string; resolve: () => void; reject: (err: Error) => void }
+  >();
+  private pendingDiscardWorktreeChangesRequests = new Map<
     string,
     { runtimeId: string; resolve: () => void; reject: (err: Error) => void }
   >();
@@ -2082,6 +2088,34 @@ export class SessionRouter {
     } else {
       pending.resolve();
     }
+  }
+
+  discardWorktreeChanges(
+    runtimeId: string,
+    sessionId: string,
+    workdirHint?: string,
+    timeoutMs = 30_000,
+  ): Promise<void> {
+    return this.requestRuntimeResponse(
+      runtimeId,
+      { type: "discard_worktree_changes", sessionId, workdirHint },
+      this.pendingDiscardWorktreeChangesRequests,
+      timeoutMs,
+      "Discard changes request timed out",
+    );
+  }
+
+  resolveDiscardWorktreeChangesRequest(
+    requestId: string,
+    error?: string,
+    sourceRuntimeId?: string,
+  ): void {
+    const pending = this.pendingDiscardWorktreeChangesRequests.get(requestId);
+    if (!pending) return;
+    if (sourceRuntimeId && !runtimeResponseMatches(pending.runtimeId, sourceRuntimeId)) return;
+    this.pendingDiscardWorktreeChangesRequests.delete(requestId);
+    if (error) pending.reject(new Error(error));
+    else pending.resolve();
   }
 
   /**

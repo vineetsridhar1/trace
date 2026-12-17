@@ -64,6 +64,7 @@ vi.mock("../lib/session-router.js", () => ({
     commitFileChanges: vi.fn().mockResolvedValue("commit123"),
     listWorktreeChanges: vi.fn().mockResolvedValue({ files: [], totalCount: 0, truncated: false }),
     revertWorktreeFile: vi.fn().mockResolvedValue(undefined),
+    discardWorktreeChanges: vi.fn().mockResolvedValue(undefined),
     getLinkedCheckoutStatus: vi.fn().mockResolvedValue(null),
     linkLinkedCheckoutRepo: vi.fn().mockResolvedValue(null),
     syncLinkedCheckout: vi.fn().mockResolvedValue(null),
