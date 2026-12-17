@@ -11640,6 +11640,25 @@ export class SessionService {
     );
   }
 
+  async discardFileChanges(
+    sessionGroupId: string,
+    organizationId: string,
+    userId: string,
+  ): Promise<boolean> {
+    const runtime = await this.resolveAccessibleSessionGroupRuntime(
+      sessionGroupId,
+      organizationId,
+      userId,
+      { requireWrite: true },
+    );
+    await sessionRouter.discardWorktreeChanges(
+      runtime.runtimeId,
+      runtime.sessionId,
+      runtime.workdirHint,
+    );
+    return true;
+  }
+
   async revertFileChange(
     sessionGroupId: string,
     filePath: string,

@@ -224,6 +224,8 @@ function dispatchRelayedCorrelatedResponse(msg: Record<string, unknown>, runtime
     );
   } else if (msg.type === "revert_worktree_file_result") {
     sessionRouter.resolveRevertWorktreeFileRequest(requestId, error, runtimeKey);
+  } else if (msg.type === "discard_worktree_changes_result") {
+    sessionRouter.resolveDiscardWorktreeChangesRequest(requestId, error, runtimeKey);
   } else if (msg.type === "branch_diff_result") {
     sessionRouter.resolveBranchDiffRequest(
       requestId,
@@ -1181,6 +1183,15 @@ export function handleBridgeConnection(ws: WebSocket, req?: BridgeConnectionRequ
 
       if (msg.type === "revert_worktree_file_result" && typeof msg.requestId === "string") {
         sessionRouter.resolveRevertWorktreeFileRequest(
+          msg.requestId,
+          typeof msg.error === "string" ? msg.error : undefined,
+          runtimeKey,
+        );
+        return;
+      }
+
+      if (msg.type === "discard_worktree_changes_result" && typeof msg.requestId === "string") {
+        sessionRouter.resolveDiscardWorktreeChangesRequest(
           msg.requestId,
           typeof msg.error === "string" ? msg.error : undefined,
           runtimeKey,

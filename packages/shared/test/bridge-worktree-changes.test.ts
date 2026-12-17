@@ -2,6 +2,7 @@ import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import {
   handleCommitFileChanges,
+  handleDiscardWorktreeChanges,
   handleWriteFile,
   handleWorktreeChanges,
   type BridgeMessage,
@@ -242,6 +243,22 @@ describe("worktree change bridge handlers", () => {
         commitSha: "abc123",
       },
     ]);
+  });
+
+  it("discards tracked and untracked workspace changes", async () => {
+    const sent: BridgeMessage[] = [];
+    const gitExec = vi.fn(async () => "");
+
+    await handleDiscardWorktreeChanges(
+      { type: "discard_worktree_changes", requestId: "discard-1", sessionId: "session-1" },
+      new Map([["session-1", "/repo"]]),
+      (message) => sent.push(message),
+      { fs: makeFs(), path, gitExec },
+    );
+
+    expect(gitExec).toHaveBeenCalledWith(["reset", "--hard", "HEAD"], "/repo");
+    expect(gitExec).toHaveBeenCalledWith(["clean", "-fd"], "/repo");
+    expect(sent).toEqual([{ type: "discard_worktree_changes_result", requestId: "discard-1" }]);
   });
 
   it("commits only explicitly scoped files without staging unrelated changes", async () => {

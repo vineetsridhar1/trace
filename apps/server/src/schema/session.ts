@@ -840,6 +840,14 @@ export const sessionMutations = {
       ctx.userId,
     );
   },
+  discardSessionGroupFileChanges: (_: unknown, args: { sessionGroupId: string }, ctx: Context) => {
+    if (!ctx.userId) throw new AuthenticationError();
+    return sessionService.discardFileChanges(
+      args.sessionGroupId,
+      requireOrgContext(ctx),
+      ctx.userId,
+    );
+  },
   revertSessionGroupFileChange: (
     _: unknown,
     args: { sessionGroupId: string; filePath: string },

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { gql } from "@urql/core";
 import { AlertTriangle, Cloud, Monitor } from "lucide-react";
 import { toast } from "sonner";
 import { client } from "../../lib/urql";
@@ -13,6 +14,21 @@ import { useCloudAgentEnvironmentAvailable } from "../../hooks/useCloudAgentEnvi
 import { DisabledTooltip } from "../ui/DisabledTooltip";
 import { TraceLoader } from "../ui/trace-loader";
 import { CLOUD_REPO_REMOTE_REQUIRED, repoRemoteKnownMissing } from "../../lib/repo-capabilities";
+import { CommitSessionGroupChangesDialog } from "./CommitSessionGroupChangesDialog";
+
+const COMMIT_SESSION_GROUP_FILE_CHANGES_MUTATION = gql`
+  mutation CommitSessionGroupFileChanges($sessionGroupId: ID!, $message: String) {
+    commitSessionGroupFileChanges(sessionGroupId: $sessionGroupId, message: $message)
+  }
+`;
+
+const DISCARD_SESSION_GROUP_FILE_CHANGES_MUTATION = gql`
+  mutation DiscardSessionGroupFileChanges($sessionGroupId: ID!) {
+    discardSessionGroupFileChanges(sessionGroupId: $sessionGroupId)
+  }
+`;
+
+const SOURCE_DIRTY_ERROR = "Cannot move session: commit, stash, or discard local changes before moving.";
 
 interface RuntimeInstance {
   id: string;
@@ -36,6 +52,7 @@ export function SessionRuntimePicker({
   const [runtimes, setRuntimes] = useState<RuntimeInstance[]>([]);
   const [loading, setLoading] = useState(true);
   const [moving, setMoving] = useState<string | null>(null);
+  const [sourceChangesTarget, setSourceChangesTarget] = useState<string | null>(null);
   const sessionGroupId = useEntityField("sessions", sessionId, "sessionGroupId") as
     | string
     | undefined;
@@ -80,6 +97,10 @@ export function SessionRuntimePicker({
           })
           .toPromise();
         if (result.error) {
+          if (sessionGroupId && result.error.message.includes(SOURCE_DIRTY_ERROR)) {
+            setSourceChangesTarget(runtimeInstanceId);
+            return;
+          }
           toast.error("Failed to move session", { description: result.error.message });
           return;
         }
@@ -96,7 +117,7 @@ export function SessionRuntimePicker({
         setMoving(null);
       }
     },
-    [onClose, sessionId],
+    [onClose, sessionGroupId, sessionId],
   );
 
   const handleMoveToCloud = useCallback(async () => {
@@ -133,20 +154,56 @@ export function SessionRuntimePicker({
     }
   }, [cloudDisabledReason, cloudEnvironmentAvailable, onClose, sessionId]);
 
+  const resolveSourceChanges = useCallback(
+    async (action: "commit" | "discard", message?: string) => {
+      if (!sessionGroupId || !sourceChangesTarget) return;
+      setMoving(sourceChangesTarget);
+      try {
+        const result = await client
+          .mutation(
+            action === "commit"
+              ? COMMIT_SESSION_GROUP_FILE_CHANGES_MUTATION
+              : DISCARD_SESSION_GROUP_FILE_CHANGES_MUTATION,
+            action === "commit" ? { sessionGroupId, message } : { sessionGroupId },
+          )
+          .toPromise();
+        if (result.error) throw result.error;
+        setSourceChangesTarget(null);
+        await handleMove(sourceChangesTarget);
+      } catch (err) {
+        toast.error(`Failed to ${action} workspace changes`, {
+          description: err instanceof Error ? err.message : "Unknown error",
+        });
+      } finally {
+        setMoving(null);
+      }
+    },
+    [handleMove, sessionGroupId, sourceChangesTarget],
+  );
+
   const localRuntimes = runtimes.filter(
     (rt: RuntimeInstance) => rt.hostingMode === "local" && rt.id !== currentRuntimeInstanceId,
   );
 
   return (
-    <div className={cn("mt-2 rounded-lg border border-border bg-surface p-3", className)}>
-      <div className="mb-2 flex items-center justify-between">
+    <>
+      <CommitSessionGroupChangesDialog
+        open={sourceChangesTarget !== null}
+        sessionGroupId={sessionGroupId ?? ""}
+        pending={moving !== null}
+        onClose={() => setSourceChangesTarget(null)}
+        onCommit={(message) => resolveSourceChanges("commit", message)}
+        onDiscardAll={() => resolveSourceChanges("discard")}
+      />
+      <div className={cn("mt-2 rounded-lg border border-border bg-surface p-3", className)}>
+        <div className="mb-2 flex items-center justify-between">
         <h3 className="text-xs font-semibold text-foreground">Move to another instance</h3>
         <button onClick={onClose} className="text-xs text-muted-foreground hover:text-foreground">
           Cancel
         </button>
       </div>
 
-      {loading ? (
+        {loading ? (
         <div className="flex items-center justify-center py-4">
           <TraceLoader size={16} showLabel={false} />
         </div>
@@ -215,7 +272,8 @@ export function SessionRuntimePicker({
             <p className="py-1 text-xs text-muted-foreground">No local bridges connected.</p>
           )}
         </div>
-      )}
-    </div>
+        )}
+      </div>
+    </>
   );
 }
